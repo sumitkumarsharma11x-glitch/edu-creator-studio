@@ -32,35 +32,43 @@ function toast(s){$('toast').textContent=s;$('toast').style.display='block';setT
 function wrap(ctx,text,max){let words=String(text||'').split(/\s+/),lines=[],line='';for(let w of words){let t=line?line+' '+w:w;if(ctx.measureText(t).width>max&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);return lines}
 function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawExam(ctx,d,b,fmt,h){
-  const W=540, ink='#111111', red='#a51e24', topH=fmt==='landscape'?34:42, footH=fmt==='landscape'?30:38;
+  const W=540, ink='#111111', red='#a51e24';
+  const compact=h<380, square=h>=380&&h<700;
+  const topH=compact?28:square?36:42, footH=compact?24:square?32:38;
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,h);
   // top branded strip
-  ctx.fillStyle='#050505';ctx.beginPath();ctx.roundRect(5,5,530,topH,9);ctx.fill();
-  ctx.fillStyle='#ffe51b';ctx.beginPath();ctx.roundRect(10,10,Math.max(120,Math.min(250, b.channel.length*8+35)),topH-10,6);ctx.fill();
-  ctx.fillStyle='#111';ctx.font='bold 13px Arial';ctx.fillText((b.channel||'YOUR CHANNEL').slice(0,26),18,topH-10);
-  ctx.fillStyle='#fff';ctx.font='bold 11px Arial';ctx.textAlign='right';ctx.fillText((b.bannerTop||b.tagline||'SUBSCRIBE FOR UPDATES').slice(0,42),520,topH/2+4);ctx.textAlign='left';
-  const compact=fmt==='landscape', qFont=compact?22:25, optFont=compact?20:22;
-  let y=topH+42;ctx.fillStyle=red;ctx.font='bold '+qFont+'px Arial';
-  const qlines=wrap(ctx,(d.qnumber?'Q'+d.qnumber+'. ':'')+d.question,500).slice(0,compact?2:4);
-  qlines.forEach(line=>{ctx.fillText(line,12,y);y+=qFont+8});
-  y+=compact?10:26;
+  ctx.fillStyle='#050505';ctx.beginPath();ctx.roundRect(5,5,530,topH,8);ctx.fill();
+  ctx.fillStyle='#ffe51b';ctx.beginPath();ctx.roundRect(10,9,compact?145:Math.max(120,Math.min(235,b.channel.length*7+32)),topH-8,5);ctx.fill();
+  ctx.fillStyle='#111';ctx.font='bold '+(compact?10:12)+'px Arial';ctx.fillText((b.channel||'YOUR CHANNEL').slice(0,compact?18:25),16,topH-8);
+  ctx.fillStyle='#fff';ctx.font='bold '+(compact?9:11)+'px Arial';ctx.textAlign='right';ctx.fillText((b.bannerTop||b.tagline||'SUBSCRIBE FOR UPDATES').slice(0,compact?35:45),520,topH/2+4);ctx.textAlign='left';
+  let y=topH+(compact?23:square?30:40);
+  const qFont=compact?15:square?21:25, optFont=compact?13:square?18:22;
+  ctx.fillStyle=red;ctx.font='bold '+qFont+'px Arial';
+  const qlines=wrap(ctx,(d.qnumber?'Q'+d.qnumber+'. ':'')+d.question,510).slice(0,compact?2:square?3:4);
+  qlines.forEach(line=>{ctx.fillText(line,12,y);y+=qFont+(compact?3:7)});
+  y+=compact?5:square?12:20;
   const opts=[['A',d.a],['B',d.b],['C',d.c],['D',d.d]];
+  const remaining=Math.max(0,h-footH-y-24);
+  const rowH=Math.max(compact?25:42,Math.min(compact?32:70,remaining/4));
   opts.forEach(([letter,value])=>{
-    const lines=wrap(ctx,value,455).slice(0,2), correct=stage>=1&&letter===d.answer;
+    const correct=stage>=1&&letter===d.answer;
     ctx.font='bold '+optFont+'px Arial';ctx.fillStyle=correct?'#13834f':ink;
-    ctx.fillText(letter+'.',12,y);lines.forEach((line,j)=>ctx.fillText(line,48,y+j*(optFont+4)));
-    if(correct){ctx.fillStyle='#13834f';ctx.font='bold 12px Arial';ctx.fillText('✓ CORRECT',455,y-4)}
-    y+=Math.max(optFont+18,lines.length*(optFont+4)+10);
+    ctx.fillText(letter+'.',12,y);
+    const lines=wrap(ctx,value,compact?455:465).slice(0,compact?1:2);
+    lines.forEach((line,j)=>ctx.fillText(line,compact?45:48,y+j*(optFont+3)));
+    if(correct&&!compact){ctx.fillStyle='#13834f';ctx.font='bold 10px Arial';ctx.fillText('✓ CORRECT',455,y-3)}
+    y+=rowH;
   });
-  if(stage>=2){y+=8;ctx.fillStyle=red;ctx.font='bold 16px Arial';ctx.fillText('SHORT BRIEF',12,y);y+=24;ctx.fillStyle=ink;ctx.font='15px Arial';wrap(ctx,d.brief,510).slice(0,3).forEach(line=>{ctx.fillText(line,12,y);y+=20})}
-  if(stage>=3){y+=8;ctx.fillStyle=red;ctx.font='bold 16px Arial';ctx.fillText('EXTRA FACTS',12,y);y+=23;ctx.fillStyle=ink;ctx.font='14px Arial';wrap(ctx,'1. '+d.fact1,510).slice(0,2).forEach(line=>{ctx.fillText(line,12,y);y+=19});y+=4;wrap(ctx,'2. '+d.fact2,510).slice(0,2).forEach(line=>{ctx.fillText(line,12,y);y+=19})}
-  // subtle diagonal text watermark and optional logo
-  ctx.save();ctx.globalAlpha=Number(b.wmOpacity||14)/100;ctx.translate(270,h*.58);ctx.rotate(-Math.PI/5);ctx.fillStyle='#58616d';ctx.font='bold 32px Arial';ctx.textAlign='center';ctx.fillText((b.watermark||b.handle||b.channel||'EDU CREATOR').slice(0,32),0,0);ctx.restore();
-  if(b.wmLogo){let img=new Image();img.onload=()=>{ctx.save();ctx.globalAlpha=.72;ctx.drawImage(img, W-58,h-footH-58,44,44);ctx.restore()};img.src=b.wmLogo}
-  // footer branded strip
-  ctx.fillStyle='#050505';ctx.beginPath();ctx.roundRect(5,h-footH-5,530,footH,8);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 13px Arial';ctx.fillText((b.bannerBottom||b.handle||'FOLLOW FOR MORE').slice(0,55),13,h-14);
-  ctx.textAlign='right';ctx.fillStyle='#ffe51b';ctx.font='bold 10px Arial';ctx.fillText((b.watermark||b.handle||'').slice(0,22),520,h-14);ctx.textAlign='left';
+  if(!compact&&stage>=2&&y<h-footH-35){y+=4;ctx.fillStyle=red;ctx.font='bold 13px Arial';ctx.fillText('SHORT BRIEF',12,y);y+=19;ctx.fillStyle=ink;ctx.font='12px Arial';wrap(ctx,d.brief,510).slice(0,2).forEach(line=>{ctx.fillText(line,12,y);y+=16})}
+  if(!compact&&stage>=3&&y<h-footH-35){y+=3;ctx.fillStyle=red;ctx.font='bold 12px Arial';ctx.fillText('EXTRA FACTS',12,y);y+=17;ctx.fillStyle=ink;ctx.font='11px Arial';wrap(ctx,'1. '+d.fact1,510).slice(0,1).forEach(line=>{ctx.fillText(line,12,y);y+=14});wrap(ctx,'2. '+d.fact2,510).slice(0,1).forEach(line=>{ctx.fillText(line,12,y);y+=14})}
+  // diagonal text watermark
+  ctx.save();ctx.globalAlpha=Number(b.wmOpacity||14)/100;ctx.translate(270,h*.58);ctx.rotate(-Math.PI/5);ctx.fillStyle='#58616d';ctx.font='bold '+(compact?20:32)+'px Arial';ctx.textAlign='center';ctx.fillText((b.watermark||b.handle||b.channel||'EDU CREATOR').slice(0,32),0,0);ctx.restore();
+  // optional uploaded logo (rendered in the corner)
+  if(b.wmLogo){let img=new Image();img.onload=()=>{ctx.save();ctx.globalAlpha=.78;ctx.drawImage(img,W-50,h-footH-48,38,38);ctx.restore()};img.src=b.wmLogo}
+  // footer branding
+  ctx.fillStyle='#050505';ctx.beginPath();ctx.roundRect(5,h-footH-5,530,footH,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold '+(compact?9:12)+'px Arial';ctx.fillText((b.bannerBottom||b.handle||'FOLLOW FOR MORE').slice(0,compact?68:55),12,h-11);
+  ctx.textAlign='right';ctx.fillStyle='#ffe51b';ctx.font='bold '+(compact?8:10)+'px Arial';ctx.fillText((b.watermark||b.handle||'').slice(0,22),520,h-11);ctx.textAlign='left';
 }
 function draw(){let c=$('canvas'),ctx=c.getContext('2d'),d=data(),b=brand(),fmt=$('format').value,tpl=$('template')?.value||'cinematic',ts=$('textScale')?.value||'large';let palettes={cinematic:{bg1:'#14243c',bg2:'#080f1d',card:'#1a2a40',accent:b.color,glow:'#7c9cff'},vibrant:{bg1:'#25104a',bg2:'#090d25',card:'#30205b',accent:'#ffca5c',glow:'#ff5d9e'},classroom:{bg1:'#f2f6ff',bg2:'#dce8f8',card:'#ffffff',accent:'#176b87',glow:'#8ac8d8'},minimal:{bg1:'#101820',bg2:'#070b10',card:'#1c2934',accent:'#74d6bd',glow:'#74d6bd'}};let pal=palettes[tpl];let W=fmt==='landscape'?960:fmt==='square'?720:540,H=fmt==='landscape'?540:fmt==='square'?720:960;c.width=W;c.height=H;let scale=W/540;ctx.scale(scale,scale);let h=H/scale;if(tpl==='exam'){drawExam(ctx,d,b,fmt,h);$('formatLabel').textContent=fmt==='landscape'?'16:9 · 1920×1080':fmt==='square'?'1:1 · 1080×1080':'9:16 · 1080×1920';$('stageLabel').textContent='Stage '+(stage+1)+' of 4 · '+['Question','Correct answer','Short brief','Two extra facts'][stage];document.querySelectorAll('[data-stage]').forEach(x=>x.classList.toggle('active',+x.dataset.stage===stage));return}let grad=ctx.createLinearGradient(0,0,540,h);grad.addColorStop(0,pal.bg1);grad.addColorStop(1,pal.bg2);ctx.fillStyle=grad;ctx.fillRect(0,0,540,h);ctx.fillStyle=pal.glow;ctx.globalAlpha=.16;ctx.beginPath();ctx.arc(470,90,155,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=pal.accent;rounded(ctx,28,28,484,52,14);ctx.fillStyle=tpl==='classroom'?'#ffffff':'#081323';ctx.font='bold 15px Arial';ctx.fillText((d.category||'GENERAL KNOWLEDGE').toUpperCase(),44,58);ctx.fillStyle=tpl==='classroom'?'#17304a':'#ffffff';ctx.font='bold 16px Arial';ctx.textAlign='right';ctx.fillText('Q. '+(d.qnumber||'01'),496,58);ctx.textAlign='left';ctx.fillStyle=tpl==='classroom'?'#46617c':'#a9bad1';ctx.font='bold 12px Arial';ctx.fillText('QUESTION CHALLENGE',32,118);
 let qlines=wrap(ctx,d.question,460);ctx.fillStyle=tpl==='classroom'?'#10243b':'#f4f7ff';ctx.font='bold '+(ts==='extra'?34:ts==='large'?31:27)+'px Arial';let qy=165;qlines.slice(0,4).forEach((l,i)=>ctx.fillText(l,32,qy+i*37));let oy=Math.max(280,qy+qlines.length*37+25);let opts=[['A',d.a],['B',d.b],['C',d.c],['D',d.d]];opts.forEach((o,i)=>{let y=oy+i*82,correct=stage>=1&&o[0]===d.answer;ctx.fillStyle=correct?'#168b68':pal.card;rounded(ctx,28,y,484,68,14);ctx.fillStyle=correct?'#d9fff0':pal.accent;ctx.beginPath();ctx.arc(60,y+31,17,0,Math.PI*2);ctx.fill();ctx.fillStyle=tpl==='classroom'?'#ffffff':'#081323';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText(o[0],60,y+36);ctx.textAlign='left';ctx.fillStyle=correct?'#fff':tpl==='classroom'?'#1c3550':'#e5edf9';ctx.font='bold '+(ts==='extra'?17:ts==='large'?16:15)+'px Arial';let lines=wrap(ctx,o[1],390);lines.slice(0,2).forEach((ln,j)=>ctx.fillText(ln,90,y+(lines.length>1?29:40)+j*18));if(correct){ctx.fillStyle='#baf9df';ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('CORRECT ANSWER ✓',496,y+18);ctx.textAlign='left'}});let bottom=oy+4*82+24;if(stage>=2){ctx.fillStyle=pal.accent;ctx.font='bold 14px Arial';ctx.fillText('QUICK EXPLANATION',32,bottom);ctx.fillStyle=tpl==='classroom'?'#18334f':'#edf4ff';ctx.font='15px Arial';wrap(ctx,d.brief,470).slice(0,3).forEach((l,i)=>ctx.fillText(l,32,bottom+27+i*22));bottom+=100}if(stage>=3){ctx.fillStyle=pal.accent;ctx.font='bold 14px Arial';ctx.fillText('DID YOU KNOW?',32,bottom);ctx.fillStyle=tpl==='classroom'?'#18334f':'#e9f1ff';ctx.font='14px Arial';wrap(ctx,'1. '+d.fact1,470).slice(0,2).forEach((l,i)=>ctx.fillText(l,32,bottom+26+i*20));wrap(ctx,'2. '+d.fact2,470).slice(0,2).forEach((l,i)=>ctx.fillText(l,32,bottom+72+i*20))}ctx.fillStyle=tpl==='classroom'?'#526d87':'#91a5c0';ctx.font='bold 12px Arial';ctx.fillText((b.channel||'YOUR CHANNEL NAME').toUpperCase(),32,h-56);ctx.font='10px Arial';ctx.fillText(b.tagline||'',32,h-38);ctx.textAlign='right';ctx.fillText(b.watermark||b.handle||'',508,h-38);ctx.textAlign='left';ctx.fillStyle=pal.accent;ctx.fillRect(32,h-24,476,4);$('formatLabel').textContent=fmt==='landscape'?'16:9 · 1920×1080':fmt==='square'?'1:1 · 1080×1080':'9:16 · 1080×1920';$('stageLabel').textContent='Stage '+(stage+1)+' of 4 · '+['Question','Correct answer','Short brief','Two extra facts'][stage];document.querySelectorAll('[data-stage]').forEach(x=>x.classList.toggle('active',+x.dataset.stage===stage));let cv=$('canvas');cv.style.animation='none';void cv.offsetWidth;cv.style.animation=$('animation')?.value==='none'?'none':$('animation')?.value==='slide'?'canvasIn .42s ease both':'canvasIn .3s ease both'}
