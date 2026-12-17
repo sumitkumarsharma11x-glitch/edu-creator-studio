@@ -80,5 +80,5 @@ $('download').onclick=()=>{draw();let a=document.createElement('a');a.download='
 $('allSlides').onclick=()=>{let old=stage;for(let i=0;i<4;i++){stage=i;draw();let a=document.createElement('a');a.download='edu-creator-stage-'+(i+1)+'.png';a.href=$('canvas').toDataURL('image/png');a.click()}stage=old;draw();toast('4 PNG slides generated')};
 $('auto').onclick=()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=null;$('auto').textContent='▶ Auto preview';return}let n=0;$('auto').textContent='Ⅱ Stop preview';setStage(0);autoTimer=setInterval(()=>{n++;if(n>3){clearInterval(autoTimer);autoTimer=null;$('auto').textContent='▶ Auto preview';return}setStage(n)},Number($('timer').value)*1000)};
 $('helpBtn').onclick=()=>alert('Quick start: edit the question and four options, choose the correct answer, then use the four reveal buttons. Save questions to your local bank. Add your channel name and colours in Channel branding. Export PNG slides. MP4 export is planned for a future version.');
-renderBank();draw();
+$('template').value='exam';renderBank();draw();
 </script></body></html>
