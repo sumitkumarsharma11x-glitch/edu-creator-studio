@@ -23,7 +23,7 @@ def main(url):
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for returning in (False, True):
-            context = browser.new_context(accept_downloads=True, viewport={"width": 390 if returning else 1440, "height": 900})
+            context = browser.new_context(accept_downloads=True, permissions=["automatic-downloads"], viewport={"width": 390 if returning else 1440, "height": 900})
             if returning:
                 context.add_init_script("""localStorage.setItem('edu-bank', JSON.stringify([{category:'GK',question:'पुराना प्रश्न',a:'A',b:'B',c:'C',d:'D',answer:'B'}]));localStorage.setItem('edu-brand',JSON.stringify({channel:'मेरा चैनल',handle:'@oldhandle'}));""")
             page = context.new_page()
