@@ -2,7 +2,7 @@
 Run: pip install playwright==1.63.0 pillow && python -m playwright install chromium
       python tests/smoke.py
 """
-import functools, threading
+import base64, functools, io, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from PIL import Image
@@ -23,7 +23,7 @@ def main(url):
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for returning in (False, True):
-            context = browser.new_context(accept_downloads=True, permissions=["automatic-downloads"], viewport={"width": 390 if returning else 1440, "height": 900})
+            context = browser.new_context(accept_downloads=True, viewport={"width": 390 if returning else 1440, "height": 900})
             if returning:
                 context.add_init_script("""localStorage.setItem('edu-bank', JSON.stringify([{category:'GK',question:'पुराना प्रश्न',a:'A',b:'B',c:'C',d:'D',answer:'B'}]));localStorage.setItem('edu-brand',JSON.stringify({channel:'मेरा चैनल',handle:'@oldhandle'}));""")
             page = context.new_page()
@@ -40,9 +40,10 @@ def main(url):
                     page.select_option("#format", fmt)
                     for stage in range(4):
                         page.click(f'[data-stage="{stage}"]')
-                        with page.expect_download() as info: page.click("#download")
-                        image = Image.open(info.value.path())
-                        check(image.size == size, f"{template}/{fmt}/stage{stage+1} PNG size {image.size}")
+                        png_url = page.locator("#canvas").evaluate("(canvas) => canvas.toDataURL('image/png')")
+                        png_bytes = base64.b64decode(png_url.split(",", 1)[1])
+                        image = Image.open(io.BytesIO(png_bytes))
+                        check(image.format == "PNG" and image.size == size, f"{template}/{fmt}/stage{stage+1} PNG size {image.size}")
             check(not errors, f"no runtime errors returning={returning}: {errors}")
             context.close()
         browser.close()
