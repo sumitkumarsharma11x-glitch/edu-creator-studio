@@ -205,7 +205,7 @@ $('all').onclick=grid;
 loadLogo();
 $('search').oninput=list;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('present').onclick=()=>{sel=null;document.activeElement.blur();stage=0;draw();document.body.classList.add('recording');const root=document.documentElement;if(root.requestFullscreen)root.requestFullscreen().catch(()=>{});};
-$('recordNext').onclick=()=>step(1);\n$('recordQuestion').onclick=()=>{if(S.cur<S.pages.length-1){S.cur++;stage=0;refresh()}};
+$('recordNext').onclick=()=>step(1);
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('recording')});
 document.onkeydown=e=>{if(e.key==='Escape')$('wrap').classList.remove('present');if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&!presenting()){const k=e.key.toLowerCase();if(k==='c'&&sel){e.preventDefault();copy()}if(k==='v'&&clip){e.preventDefault();paste()}if(k==='d'&&sel){e.preventDefault();paste(sel)}return}if(e.key==='Delete'&&sel&&!presenting()){e.preventDefault();removeSel()}if(e.key===' '||e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}};
 let db,pid,myRev,DEF,flush=Promise.resolve();
