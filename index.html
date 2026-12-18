@@ -19,7 +19,7 @@ body.recording #recordNext,body.recording #recordQuestion{display:block}
 </main>
 <aside><div id="form"></div><h3>Header, footer and watermark</h3><div id="brand"></div>Logo<input type="file" id="logo" accept="image/*"><button id="noLogo">Remove logo</button></aside>
 <div id="grid" hidden></div><div id="projects" hidden></div><div id="review" hidden></div>
-<button id="recordQuestion" type="button">Next Question →</button><button id="recordNext" type="button">Next Stage →</button>
+<button id="recordNext" type="button">Next Stage →</button>
 <script>
 const $=id=>document.getElementById(id),KEYS=['question','a','b','c','d','answer','brief','fact1','fact2'],MAX=100,TITLE={question:'Question',a:'Option A',b:'Option B',c:'Option C',d:'Option D',answer:'Correct answer (A-D)',brief:'Brief',fact1:'Fact 1',fact2:'Fact 2'},STORE='edu-studio';
 const blank=()=>Object.fromEntries(KEYS.map(k=>[k,'']));
