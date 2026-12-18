@@ -93,7 +93,7 @@ if(cv===$('cv')&&document.body.classList.contains('recording')){
  const names=['QUESTION','ANSWER','BRIEF','FACTS'],label='QUESTION '+(i+1)+' / '+S.pages.length+'  •  '+names[st];
  x.save();box(x,W-430,top+4,410,48,'#172554');fit(x,label,W-225,top+28,380,24,'#ffffff','center');
  x.fillStyle='#cbd5e1';x.fillRect(pad,top+8,W-2*pad,7);
- x.fillStyle='#2563eb';x.fillRect(pad,top+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),7);x.restore();
+ x.fillStyle='#2563eb';x.fillRect(pad,top+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),7);if(st===0&&timerLeft>0){box(x,W-210,top+66,190,58,'#7f1d1d');fit(x,'TIME LEFT: '+timerLeft+'s',W-115,top+95,170,30,'#fff','center')}x.restore();
 }
 x.save();x.globalAlpha=+S.wmOpacity/100;fit(x,S.watermark,W/2,top+room*.62,W*.8,110,'#64748b','center');x.restore();
 const base=wide?{q:+S.questionSize||60,o:+S.optionSize||52,t:38}:{q:(+S.questionSize||60)*.97,o:(+S.optionSize||52)*.96,t:38};
@@ -104,13 +104,13 @@ if(st>2)for(const n of[1,2])rows.push({t:n+'. '+p['fact'+n],size:base.t,color:'#
 const font=(r,z)=>x.font='700 '+r.size*z+'px Calibri,Carlito,system-ui,sans-serif';
 function layout(z){let h=0;const out=rows.map(r=>{font(r,z);const lines=wrap(x,r.t,W-2*pad-20),rh=lines.length*r.size*z*1.25+12*z;h+=rh+r.after*z;return{r,lines,rh}});return{out,h}}
 let z=1,L=layout(z);while(L.h>room&&z>.05){z*=.95;L=layout(z)}
-const used=[];let y=top;for(const{r,lines,rh}of L.out){font(r,z);used.push([pad,y,Math.max(...lines.map(l=>x.measureText(l).width)),rh]);if(r.box)box(x,pad-10,y,W-2*pad+20,rh,r.box);font(r,z);x.fillStyle=r.box==='#15803d'?'#fff':r.color;lines.forEach((l,n)=>x.fillText(l,pad,y+8*z+n*r.size*z*1.25));y+=rh+r.after*z}
+const used=[];let y=top;for(const{r,lines,rh}of L.out){font(r,z);used.push([pad,y,Math.max(...lines.map(l=>x.measureText(l).width)),rh]);if(r.box){x.save();if(r.box==='#15803d'&&cv===$('cv')&&document.body.classList.contains('recording')&&st===1)x.globalAlpha=.65+.35*(.5+.5*Math.sin(Date.now()/130));box(x,pad-10,y,W-2*pad+20,rh,r.box);x.restore();}font(r,z);x.fillStyle=r.box==='#15803d'?'#fff':r.color;lines.forEach((l,n)=>x.fillText(l,pad,y+8*z+n*r.size*z*1.25));y+=rh+r.after*z}
 paint(x,W,H,p,cv===$('cv'));const over=covers(p,W,H,used,[[8,8,W-16,head],[8,fy,W-16,foot]]);cv.dataset.over=over;
 if(cv===$('cv'))$('status').textContent='Page '+(i+1)+', stage '+(st+1)+' of 4'+(z<.55?'. Text is very small: shorten it.':'')+(over?'. Warning: '+over+' object(s) cover quiz content.':'')+(canSave?'':' Autosave off.');return z}
 
 function refresh(){save();list();form();draw()}
 function go(i){if(!S.pages.length)return;S.cur=Math.max(0,Math.min(i,S.pages.length-1));stage=0;refresh()}
-function step(d){const n=stage+d;if(n>=0&&n<4){stage=n;draw()}else if(d>0&&stage===3&&S.cur===S.pages.length-1){stage=4;draw()}else if(d<0&&stage===4){stage=3;draw()}else if(S.cur+d>=0&&S.cur+d<S.pages.length){S.cur+=d;stage=d>0?0:3;save();list();form();draw()}}
+function step(d){const n=stage+d;if(n>=0&&n<4){stage=n;draw();if(stage===1&&document.body.classList.contains('recording')){let frames=0;const pulse=()=>{if(stage!==1||!document.body.classList.contains('recording')||frames++>24)return;draw();requestAnimationFrame(pulse)};requestAnimationFrame(pulse)}}else if(d>0&&stage===3&&S.cur===S.pages.length-1){stage=4;draw()}else if(d<0&&stage===4){stage=3;draw()}else if(S.cur+d>=0&&S.cur+d<S.pages.length){S.cur+=d;stage=d>0?0:3;save();list();form();draw()}}
 function insert(p){const at=S.pages.length?S.cur+1:0;S.pages.splice(at,0,p);go(at)}
 $('add').onclick=()=>insert(blank());$('dup').onclick=()=>{if(S.pages[S.cur])insert(structuredClone(S.pages[S.cur]))};
 function remove(ids){if(!ids.length||!confirm('Delete '+ids.length+' page(s)?'))return;S.pages=S.pages.filter((_,i)=>!ids.includes(i));if(!S.pages.length){S.cur=0;refresh()}else go(Math.min(S.cur,S.pages.length-1))}
