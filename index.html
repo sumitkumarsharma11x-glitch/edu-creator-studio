@@ -12,14 +12,14 @@ body.recording>main{display:block!important;width:100vw;height:100vh;padding:0!i
 body.recording #wrap{position:fixed;inset:0;width:100vw;height:100vh;margin:0;background:#000;display:flex;align-items:center;justify-content:center}
 body.recording #cv{width:auto;height:auto;max-width:100vw;max-height:100vh;object-fit:contain}
 #recordNext{display:none;position:fixed;right:24px;bottom:24px;z-index:10000;padding:14px 24px;border:1px solid #ffffff88;border-radius:12px;background:#1746d1;color:#fff;font-size:18px;font-weight:700;box-shadow:0 4px 24px #0008}
-body.recording #recordNext{display:block}
-</style></head><body>
+body.recording #recordNext,body.recording #recordQuestion{display:block}
+#recordQuestion{display:none;position:fixed;left:24px;bottom:24px;z-index:10000;padding:14px 20px;border:1px solid #ffffff88;border-radius:12px;background:#26364c;color:#fff;font-size:16px;font-weight:700;box-shadow:0 4px 24px #0008}\n</style></head><body>
 <aside><p><b id="projName"></b> <button id="projBtn">Projects</button><br><small id="saveState"></small></p><p id="count"></p><input id="search" placeholder="Search questions"><button id="add">Add</button> <button id="dup">Duplicate</button> <button id="del">Delete</button> <button id="delSel">Delete ticked</button><ol id="list"></ol></aside>
 <main><select id="format" style="width:auto"><option value="1920,1080">16:9</option><option value="1080,1920">9:16</option><option value="1080,1080">1:1</option></select> <button id="prev">Previous</button> <button id="next">Next</button> <button id="present">Present</button> <button id="all">All pages</button> <span id="status"></span><div id="wrap"><canvas id="cv"></canvas></div><div id="wb"></div><h3>Import questions</h3><textarea id="bulk" rows="7" placeholder="Q1. Question&#10;A. ..&#10;B. ..&#10;C. ..&#10;D. ..&#10;Answer: B&#10;Brief: ..&#10;Fact 1: ..&#10;Fact 2: ..&#10;&#10;(or paste JSON / CSV)"></textarea><button id="import">Preview questions</button> <button id="pend"></button> <input type="file" id="file" accept=".json,.csv,.txt"> <button id="saveProject">Export project</button> <label>Import project <input type="file" id="openProject" accept=".json"></label> <button id="json">Export JSON</button> <button id="csv">Export CSV</button>
 </main>
 <aside><div id="form"></div><h3>Header, footer and watermark</h3><div id="brand"></div>Logo<input type="file" id="logo" accept="image/*"><button id="noLogo">Remove logo</button></aside>
 <div id="grid" hidden></div><div id="projects" hidden></div><div id="review" hidden></div>
-<button id="recordNext" type="button">Next</button>
+<button id="recordQuestion" type="button">Next Question →</button><button id="recordNext" type="button">Next Stage →</button>
 <script>
 const $=id=>document.getElementById(id),KEYS=['question','a','b','c','d','answer','brief','fact1','fact2'],MAX=100,TITLE={question:'Question',a:'Option A',b:'Option B',c:'Option C',d:'Option D',answer:'Correct answer (A-D)',brief:'Brief',fact1:'Fact 1',fact2:'Fact 2'},STORE='edu-studio';
 const blank=()=>Object.fromEntries(KEYS.map(k=>[k,'']));
@@ -205,7 +205,7 @@ $('all').onclick=grid;
 loadLogo();
 $('search').oninput=list;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('present').onclick=()=>{sel=null;document.activeElement.blur();stage=0;draw();document.body.classList.add('recording');const root=document.documentElement;if(root.requestFullscreen)root.requestFullscreen().catch(()=>{});};
-$('recordNext').onclick=()=>step(1);
+$('recordNext').onclick=()=>step(1);\n$('recordQuestion').onclick=()=>{if(S.cur<S.pages.length-1){S.cur++;stage=0;refresh()}};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('recording')});
 document.onkeydown=e=>{if(e.key==='Escape')$('wrap').classList.remove('present');if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&!presenting()){const k=e.key.toLowerCase();if(k==='c'&&sel){e.preventDefault();copy()}if(k==='v'&&clip){e.preventDefault();paste()}if(k==='d'&&sel){e.preventDefault();paste(sel)}return}if(e.key==='Delete'&&sel&&!presenting()){e.preventDefault();removeSel()}if(e.key===' '||e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}};
 let db,pid,myRev,DEF,flush=Promise.resolve();
