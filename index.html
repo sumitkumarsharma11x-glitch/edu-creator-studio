@@ -89,6 +89,12 @@ const fy=H-8-foot;box(x,8,fy,W-16,foot,S.footColor);
 const parts=[S.notes,S.whatsapp&&'WhatsApp: '+S.whatsapp,S.app];
 if(wide){fit(x,parts[0],30,fy+fr/2,W*.16,40*k,S.footText);fit(x,parts[1],W*.19,fy+fr/2,W*.36,40*k,S.footText);fit(x,parts[2],W-30,fy+fr/2,W*.42,40*k,S.footText,'right')}else{fit(x,[parts[0],parts[1]].filter(Boolean).join('   '),W/2,fy+fr/2,W-60,42*k,S.footText,'center');fit(x,parts[2],W/2,fy+fr*1.5,W-60,42*k,S.footText,'center')}
 const top=head+34,room=fy-top-20;
+if(cv===$('cv')&&document.body.classList.contains('recording')){
+ const names=['QUESTION','ANSWER','BRIEF','FACTS'],label='QUESTION '+(i+1)+' / '+S.pages.length+'  •  '+names[st];
+ x.save();box(x,W-430,top+4,410,48,'#172554');fit(x,label,W-225,top+28,380,24,'#ffffff','center');
+ x.fillStyle='#cbd5e1';x.fillRect(pad,top+8,W-2*pad,7);
+ x.fillStyle='#2563eb';x.fillRect(pad,top+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),7);x.restore();
+}
 x.save();x.globalAlpha=+S.wmOpacity/100;fit(x,S.watermark,W/2,top+room*.62,W*.8,110,'#64748b','center');x.restore();
 const base=wide?{q:60,o:52,t:38}:{q:58,o:50,t:38};
 const rows=[{t:'Q'+(i+1)+') '+p.question,size:base.q,color:S.qColor,after:40}];
@@ -207,7 +213,7 @@ $('search').oninput=list;$('next').onclick=()=>step(1);$('prev').onclick=()=>ste
 $('present').onclick=()=>{sel=null;document.activeElement.blur();stage=0;draw();document.body.classList.add('recording');const root=document.documentElement;if(root.requestFullscreen)root.requestFullscreen().catch(()=>{});};
 $('recordNext').onclick=()=>step(1);
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('recording')});
-document.onkeydown=e=>{if(e.key==='Escape')$('wrap').classList.remove('present');if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&!presenting()){const k=e.key.toLowerCase();if(k==='c'&&sel){e.preventDefault();copy()}if(k==='v'&&clip){e.preventDefault();paste()}if(k==='d'&&sel){e.preventDefault();paste(sel)}return}if(e.key==='Delete'&&sel&&!presenting()){e.preventDefault();removeSel()}if(e.key===' '||e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}};
+document.onkeydown=e=>{if(e.key==='Escape')$('wrap').classList.remove('present');if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if((e.ctrlKey||e.metaKey)&&!presenting()){const k=e.key.toLowerCase();if(k==='c'&&sel){e.preventDefault();copy()}if(k==='v'&&clip){e.preventDefault();paste()}if(k==='d'&&sel){e.preventDefault();paste(sel)}return}if(e.key==='Delete'&&sel&&!presenting()){e.preventDefault();removeSel()}if(e.key===' '||e.key==='ArrowRight'||(document.body.classList.contains('recording')&&e.key.toLowerCase()==='n')){e.preventDefault();step(1)}if(e.key==='ArrowLeft'||(document.body.classList.contains('recording')&&e.key.toLowerCase()==='p')){e.preventDefault();step(-1)}};
 let db,pid,myRev,DEF,flush=Promise.resolve();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),STORES=['meta','data','backups'];
 const wait=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
