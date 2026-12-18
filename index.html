@@ -4,7 +4,7 @@
 aside,main{overflow:auto;padding:12px}button,input,select,textarea{font:inherit;color:inherit;background:#172438;border:1px solid #30425b;border-radius:8px;padding:7px}button{cursor:pointer}input:not([type=checkbox]):not([type=color]),textarea,select{width:100%;margin:3px 0 8px}
 li{display:flex;gap:6px;padding:7px;border:1px solid #26364c;border-radius:8px;margin:4px 0;cursor:pointer;content-visibility:auto}li.on{background:#26395a}li.bad{border-color:#ff7d8a}ol{list-style:none;padding:0}li span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #wrap{display:flex;justify-content:center;align-items:center;height:72vh;background:#000}canvas{max-width:100%;max-height:100%}#wrap:fullscreen{height:100vh}#wrap.present{position:fixed;inset:0;height:100vh;z-index:9}
-#review:not([hidden]){position:fixed;inset:0;overflow:auto;background:#0b1220;z-index:11;padding:16px}#review details{border-bottom:1px solid #26364c;padding:6px}#projects:not([hidden]){position:fixed;inset:0;overflow:auto;background:#0b1220;z-index:12;padding:16px}.proj{border:1px solid #26364c;border-radius:8px;padding:10px}#grid{position:fixed;inset:0;overflow:auto;background:#0b1220;z-index:10;padding:12px}.card{display:inline-block;width:320px;margin:6px;vertical-align:top}.card canvas{width:100%;cursor:pointer;display:block}.bar{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:#0b1220;padding:6px 0;z-index:1}#wb{margin:8px 0}#wb input[type=number]{width:80px}#wb select,#props select{width:auto}@media(min-width:1180px){body{grid-template-columns:260px minmax(560px,1fr) 320px;min-width:1180px}aside,main{min-width:0}}@media(min-width:901px) and (max-width:1179px){body{grid-template-columns:220px minmax(420px,1fr) 280px;min-width:920px}aside,main{min-width:0}}@media(max-width:900px){body{display:block;height:auto;min-width:0}aside,main{width:100%;overflow:visible}#wrap{height:65vh;min-height:360px}}</style></head><body>
+#review:not([hidden]){position:fixed;inset:0;overflow:auto;background:#0b1220;z-index:11;padding:16px}#review .review-actions{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;background:var(--bg,#0b1220)}details{border-bottom:1px solid #26364c;padding:6px}#projects:not([hidden]){position:fixed;inset:0;overflow:auto;background:#0b1220;z-index:12;padding:16px}.proj{border:1px solid #26364c;border-radius:8px;padding:10px}#grid{position:fixed;inset:0;overflow:auto;background:#0b1220;z-index:10;padding:12px}.card{display:inline-block;width:320px;margin:6px;vertical-align:top}.card canvas{width:100%;cursor:pointer;display:block}.bar{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:#0b1220;padding:6px 0;z-index:1}#wb{margin:8px 0}#wb input[type=number]{width:80px}#wb select,#props select{width:auto}@media(min-width:1180px){body{grid-template-columns:260px minmax(560px,1fr) 320px;min-width:1180px}aside,main{min-width:0}}@media(min-width:901px) and (max-width:1179px){body{grid-template-columns:220px minmax(420px,1fr) 280px;min-width:920px}aside,main{min-width:0}}@media(max-width:900px){body{display:block;height:auto;min-width:0}aside,main{width:100%;overflow:visible}#wrap{height:65vh;min-height:360px}}</style></head><body>
 <aside><p><b id="projName"></b> <button id="projBtn">Projects</button><br><small id="saveState"></small></p><p id="count"></p><input id="search" placeholder="Search questions"><button id="add">Add</button> <button id="dup">Duplicate</button> <button id="del">Delete</button> <button id="delSel">Delete ticked</button><ol id="list"></ol></aside>
 <main><select id="format" style="width:auto"><option value="1920,1080">16:9</option><option value="1080,1920">9:16</option><option value="1080,1080">1:1</option></select> <button id="prev">Previous</button> <button id="next">Next</button> <button id="present">Present</button> <button id="all">All pages</button> <span id="status"></span><div id="wrap"><canvas id="cv"></canvas></div><div id="wb"></div><h3>Import questions</h3><textarea id="bulk" rows="7" placeholder="Q1. Question&#10;A. ..&#10;B. ..&#10;C. ..&#10;D. ..&#10;Answer: B&#10;Brief: ..&#10;Fact 1: ..&#10;Fact 2: ..&#10;&#10;(or paste JSON / CSV)"></textarea><button id="import">Preview questions</button> <button id="pend"></button> <input type="file" id="file" accept=".json,.csv,.txt"> <button id="saveProject">Export project</button> <label>Import project <input type="file" id="openProject" accept=".json"></label> <button id="json">Export JSON</button> <button id="csv">Export CSV</button>
 </main>
@@ -102,32 +102,40 @@ $('del').onclick=()=>remove([S.cur]);$('delSel').onclick=()=>remove([...document
 
 function csvRows(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}else if(c==='"')q=true;else if(c===','){R.at(-1).push(v);v=''}else if(c==='\n'){R.at(-1).push(v);v='';R.push([])}else if(c!=='\r')v+=c}R.at(-1).push(v);return R.filter(r=>r.join('').trim())}
 function text(t){
-  // Normalize pasted text from chat/apps, including single-line and CRLF input.
-  t=String(t||'').replace(/\\r\\n?/g,'\\n').replace(/[\\t ]+(?=(?:Q(?:uestion)?\\s*\\d*\\s*[.:)]|[A-D]\\s*[.:)\\-]|(?:answer|ans|brief|explanation|fact\\s*[12])\\s*:))/gi,'\\n');
-  const out=[];let p,last;
-  const tag=[
-   [/^(?:Q(?:uestion)?\\s*\\d*\\s*[.:)]|\\d+[.)])\\s*/i,'question'],
-   [/^(?:OPTION\\s*)?A\\s*[.:)\\-]\\s*/i,'a'],
-   [/^(?:OPTION\\s*)?B\\s*[.:)\\-]\\s*/i,'b'],
-   [/^(?:OPTION\\s*)?C\\s*[.:)\\-]\\s*/i,'c'],
-   [/^(?:OPTION\\s*)?D\\s*[.:)\\-]\\s*/i,'d'],
-   [/^(?:answer|ans)\\s*:\\s*/i,'answer'],
-   [/^(?:brief|explanation)\\s*:\\s*/i,'brief'],
-   [/^fact\\s*1\\s*:\\s*/i,'fact1'],
-   [/^fact\\s*2\\s*:\\s*/i,'fact2']
+  // Accept multiline or compact pasted blocks; normalize all line endings first.
+  t=String(t||'').replace(/\r\n?/g,'\n');
+  // Split labels even when a source app pasted the whole question as one line.
+  t=t.replace(/[ \t]+(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12])\s*:))/gi,'\n');
+  const out=[];let p=null,last=null;
+  const tags=[
+    [/^(?:Q(?:uestion)?\s*\d*\s*[.:)]|\d+[.)])\s*/i,'question'],
+    [/^(?:OPTION\s*)?A\s*[.:)\-]\s*/i,'a'],
+    [/^(?:OPTION\s*)?B\s*[.:)\-]\s*/i,'b'],
+    [/^(?:OPTION\s*)?C\s*[.:)\-]\s*/i,'c'],
+    [/^(?:OPTION\s*)?D\s*[.:)\-]\s*/i,'d'],
+    [/^(?:answer|ans)\s*:\s*/i,'answer'],
+    [/^(?:brief|explanation)\s*:\s*/i,'brief'],
+    [/^fact\s*1\s*:\s*/i,'fact1'],
+    [/^fact\s*2\s*:\s*/i,'fact2']
   ];
-  let gap=false;
-  for(const line of t.split('\\n').map(l=>l.trim())){
-   if(!line){gap=true;continue}
-   const m=tag.find(([r])=>r.test(line));let k=m&&m[1],v=m?line.replace(m[0],''):line;
-   const freshQuestion=k==='question'&&p&&p.question;
-   const freshGap=gap&&p&&p.d&&!k;
-   gap=false;
-   if(!p||freshQuestion||freshGap){p=blank();out.push(p)}
-   if(k){p[k]=v;last=k}
-   else{last=last&&p[last]?last:'question';p[last]=(p[last]+'\\n'+v).trim()}
+  for(const raw of t.split('\n')){
+    const line=raw.trim();
+    if(!line) continue;
+    const match=tags.find(([re])=>re.test(line));
+    if(match){
+      const key=match[1], value=line.replace(match[0],'').trim();
+      if(key==='question' && p && p.question.trim()){
+        p=blank();out.push(p);
+      }else if(!p){
+        p=blank();out.push(p);
+      }
+      p[key]=value;last=key;continue;
+    }
+    if(!p){p=blank();out.push(p)}
+    if(!last) last='question';
+    p[last]=(p[last] ? p[last]+'\n' : '')+line;
   }
-  return out
+  return out;
 }
 function parse(t){t=t.replace(/^\uFEFF/,'').trim();if(!t)return[];if(/^[\[{]/.test(t)){const j=JSON.parse(t);return Array.isArray(j)?j:j.pages||j.questions}if(/^"?question"?\s*,/i.test(t)){const[h,...r]=csvRows(t);return r.map(c=>Object.fromEntries(h.map((k,i)=>[k.trim().toLowerCase(),c[i]||''])))}return text(t)}
 function clean(o){const p=blank();KEYS.forEach(k=>p[k]=String(o[k]??'').trim());p.answer=p.answer.toUpperCase().replace(/^OPTION\s*/,'').replace(/^([ABCD])(?:[.):\-\s].*)?$/s,'$1');if(Array.isArray(o.objects))p.objects=structuredClone(o.objects);return p}
@@ -141,7 +149,7 @@ close.onclick=()=>{R.hidden=true};drop.onclick=()=>{if(confirm('Discard '+S.pend
 gen.onclick=async()=>{if(busy)return;busy=true;gen.disabled=close.disabled=drop.disabled=true;const c=check(),ready=S.pending.filter((_,i)=>!c[i].bad.length),left=S.pending.filter((_,i)=>c[i].bad.length);
 const empty=!S.pages.length||(S.pages.length===1&&KEYS.every(k=>!S.pages[0][k])&&!S.pages[0].objects?.length),start=empty?0:S.pages.length,made=[];for(const p of ready){made.push(structuredClone(p));if(made.length%10===0||made.length===ready.length){head.textContent='Creating page '+made.length+' of '+ready.length;await new Promise(r=>setTimeout(r))}}
 S.pages=empty?made:S.pages.concat(made);S.pending=left;busy=false;go(start);if(left.length){review()}else R.hidden=true};
-R.replaceChildren(head,gen,close,drop,...rows);update()}
+const actions=el('div');actions.className='review-actions';actions.append(gen,close,drop);R.replaceChildren(head,actions,...rows);update()}
 $('import').onclick=()=>{let items;try{items=parse($('bulk').value).map(clean)}catch(e){return alert('Could not read this input. Nothing was added.')}
 if(!items.length)return alert('Paste questions first.');if(items.length>MAX)return alert(items.length+' questions detected. The maximum is '+MAX+' per batch. Nothing was removed: your text is still in the box. Split it into batches of '+MAX+' or fewer.');S.pending=S.pending.concat(items);$('bulk').value='';save();list();review()};
 $('pend').onclick=review;
