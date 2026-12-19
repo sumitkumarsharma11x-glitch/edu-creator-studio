@@ -326,9 +326,16 @@ function normSub(v){const k=String(v).trim().toLowerCase();return SUBJECTS.find(
 const subColor=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return 'hsl('+h+',65%,36%)'};
 function subBadge(x,px,py,name){const t=name.toUpperCase();x.save();x.font='700 30px Calibri,Carlito,system-ui,sans-serif';const w=x.measureText(t).width+40;x.fillStyle=subColor(name);x.beginPath();x.roundRect(px,py,w,44,22);x.fill();x.fillStyle='#fff';x.textAlign='left';x.textBaseline='middle';x.fillText(t,px+20,py+23);x.restore();return w}
 function SUBJ(){
-const dl=document.createElement('datalist');dl.id='subjects';SUBJECTS.forEach(n=>dl.append(new Option(n)));document.body.append(dl);
-const _fm=form;form=function(){_fm();const p=S.pages[S.cur];if(!p)return;const l=document.createElement('label'),i=document.createElement('input');l.textContent='Subject / Category';i.setAttribute('list','subjects');i.placeholder='Maths, GK, Current Affairs...';i.value=p.subject||'';
-i.oninput=()=>{const v=i.value.trim();if(v)p.subject=v;else delete p.subject;save();draw();list()};i.onchange=()=>{if(p.subject){p.subject=normSub(p.subject);i.value=p.subject;save();draw();list()}};l.append(i);$('form').prepend(l)};
+const _fm=form;form=function(){_fm();const p=S.pages[S.cur];if(!p)return;
+const l=document.createElement('label');l.textContent='Subject / Category';
+const sel=document.createElement('select');sel.id='subjectSelect';
+sel.append(new Option('Select a subject / category',''));
+SUBJECTS.forEach(n=>sel.append(new Option(n,n)));
+const custom=document.createElement('input');custom.id='customSubject';custom.placeholder='Or type a custom subject...';
+if(SUBJECTS.includes(p.subject||''))sel.value=p.subject;else custom.value=p.subject||'';
+sel.onchange=()=>{if(sel.value){p.subject=sel.value;custom.value='';save();draw();list()}};
+custom.oninput=()=>{const v=custom.value.trim();if(v){p.subject=v;sel.value=''}else if(!sel.value)delete p.subject;save();draw();list()};
+l.append(sel,custom);$('form').prepend(l)};
 let subF='';const sel=document.createElement('select');sel.id='subFilter';sel.title='Subject ke hisaab se questions filter karein';sel.onchange=()=>{subF=sel.value;list()};$('search').before(sel);
 const _ls=list;list=function(){_ls();const used=[...new Set(S.pages.map(p=>p.subject).filter(Boolean))].sort(),sig=used.join('|');
 if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.replaceChildren(new Option('All subjects',''),...used.map(u=>new Option(u,u)));if(!used.includes(subF))subF=''}sel.value=subF;
