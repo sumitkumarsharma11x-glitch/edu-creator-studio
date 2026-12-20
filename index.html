@@ -20,6 +20,25 @@ body.recording #recordNext{display:block}
 .guide-actions{display:flex;gap:8px;flex-wrap:wrap}.guide-actions button{background:#1746d1;border-color:#3b6bff;font-weight:600}.stagebar{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.stagebar button.on{background:#1746d1;border-color:#3b6bff;font-weight:700}
 details#adv,details#more{margin-top:12px}summary{cursor:pointer;font-weight:600;padding:6px 0}button:hover:not(:disabled){filter:brightness(1.2)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
 body.timer-off #recordTimer{display:none!important}
+/* Settings panel: predictable vertical controls, no inline label collisions. */
+body>aside:last-of-type{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 16px 28px;border-left:1px solid #26364c;scrollbar-gutter:stable}
+body>aside:last-of-type h3{font-size:15px;line-height:1.35;margin:18px 0 10px;padding-bottom:7px;border-bottom:1px solid #30425b}
+body>aside:last-of-type label{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%;min-width:0;margin:0 0 11px;color:#dce8f8;font-size:12px;line-height:1.35}
+body>aside:last-of-type label input,body>aside:last-of-type label select,body>aside:last-of-type label textarea{display:block;width:100%;max-width:100%;min-width:0;margin:0}
+#form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#form label{display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;margin:0}
+#form textarea{width:100%;min-height:36px;resize:vertical}
+#brand{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+#brand>label{display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;margin:0}
+#brand>label input{display:block;width:100%;min-width:0;margin:0}
+#brand>label input[type=color]{height:38px;padding:3px}
+#brand>label input[type=range]{width:100%;margin:5px 0}
+#brand details{display:block;width:100%;min-width:0;margin:2px 0;padding:10px 12px;border:1px solid #30425b;border-radius:10px;background:#101d30}
+#brand details summary{display:block;white-space:normal;line-height:1.4;padding:5px 0}
+#brand details label{display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;margin:9px 0 0}
+#brand details label input{width:100%;min-width:0;margin:0}
+@media(min-width:1180px){body{grid-template-columns:260px minmax(0,1fr) 320px}body>aside:last-of-type{max-height:100vh}}
+@media(min-width:901px) and (max-width:1179px){body{grid-template-columns:220px minmax(0,1fr) 290px}body>aside:last-of-type{max-height:100vh}}
 </style></head><body>
 <aside><p><b id="projName"></b> <button id="projBtn">Projects</button><br><small id="saveState"></small></p><p id="count"></p><input id="search" placeholder="Search questions"><button id="add">Add</button> <button id="dup">Duplicate</button> <button id="del">Delete</button> <button id="delSel">Delete ticked</button><ol id="list"></ol></aside>
 <main><select id="format" style="width:auto"><option value="1920,1080">16:9</option><option value="1080,1920">9:16</option><option value="1080,1080">1:1</option></select> <button id="prev">Previous</button> <button id="next">Next</button> <button id="present">Present</button> <button id="all">All pages</button> <span id="status"></span><div id="wrap"><canvas id="cv"></canvas></div><div id="wb"></div><h3>Import questions</h3><textarea id="bulk" rows="7" placeholder="Q1. Question&#10;A. ..&#10;B. ..&#10;C. ..&#10;D. ..&#10;Answer: B&#10;Brief: ..&#10;Fact 1: ..&#10;Fact 2: ..&#10;Subject: Maths (optional)&#10;&#10;(or paste JSON / CSV)"></textarea><button id="import">Preview questions</button> <button id="pend"></button> <input type="file" id="file" accept=".json,.csv,.txt"> <button id="saveProject">Export project</button> <label>Import project <input type="file" id="openProject" accept=".json"></label> <button id="json">Export JSON</button> <button id="csv">Export CSV</button>
@@ -139,16 +158,22 @@ const names=[LB('q'),LB('ans'),LB('brief'),LB('facts')],label=LB('q')+' '+(i+1)+
 rr(W-420,badgeY+4,390,44,18,'#172554');fit(x,label,W-225,badgeY+26,360,22,'#fff','center');
 x.fillStyle='#cbd5e1';x.fillRect(pad,badgeY+8,W-2*pad,6);x.fillStyle='#2563eb';x.fillRect(pad,badgeY+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),6);
 }
-const contentTop=top+64,contentBottom=(wide?socialY:fy)-18,contentH=contentBottom-contentTop;
-const leftW=W-pad*2;
+const contentTop=top+54,contentBottom=(wide?socialY:fy)-16,contentH=Math.max(240,contentBottom-contentTop);
+const leftW=W-pad*2,qY=contentTop,gap=8;
+const showBrief=st>1&&!!p.brief,showFacts=st>2&&!!(p.fact1||p.fact2);
+const qH=Math.max(58,Math.min(104,contentH*(showFacts?.145:.17)));
+const briefH=showBrief?Math.max(42,Math.min(62,contentH*.095)):0;
+const factCount=showFacts?['fact1','fact2'].filter(k=>p[k]).length:0;
+const factH=factCount?Math.max(36,Math.min(54,contentH*.082)):0;
+const reserved=qH+gap+(showBrief?briefH+gap:0)+(factCount?factCount*(factH+gap):0);
+const optH=Math.max(38,Math.min(68,(contentH-reserved-3*gap)/4));
 const qText='Q'+(i+1)+') '+p.question;
-const qY=contentTop,qH=Math.max(82,Math.min(contentH*.19,118));
-rr(pad,qY,leftW,qH,26,'#fff0f1');fit(x,qText,pad+24,qY+qH/2,leftW-48,Math.min(+S.questionSize||58,wide?58:50),S.qColor||'#a91519');
-const optTop=qY+qH+18, optGap=10, optH=Math.max(54,Math.min(72,(contentBottom-optTop)*.17));
-for(let n=0;n<4;n++){const key='abcd'[n],oy=optTop+n*(optH+optGap),correct=st>0&&p.answer===key.toUpperCase(),ow=wide?leftW:W-pad*2;rr(pad,oy,ow,optH,24,correct?(S.answerColor||'#07852f'):'#fff');if(!correct){x.strokeStyle='#d7dce8';x.lineWidth=3;x.stroke()}rr(pad+12,oy+8,Math.min(88,optH-16),optH-16,20,correct?'#16a34a':'#e8edf7');fit(x,key.toUpperCase()+'.',pad+12+Math.min(44,(optH-16)/2),oy+optH/2,70,wide?36:32,correct?'#fff':'#111827','center');fit(x,p[key],pad+112,oy+optH/2,ow-145,Math.min(+S.optionSize||46,wide?46:40),correct?'#fff':'#111827')}
-let extraY=optTop+4*(optH+optGap)+8;
-if(st>1&&p.brief){const eh=Math.min(70,Math.max(52,(contentBottom-extraY)*.24));rr(pad,extraY,W-2*pad,eh,20,S.explainColor||'#fff0bd');fit(x,'📖  '+(S.lang==='hi'?'व्याख्या:':'EXPLANATION:'),pad+20,extraY+eh/2,Math.min(260,W*.2),wide?25:24,'#8b2c16');fit(x,p.brief,pad+(wide?260:220),extraY+eh/2,W-(wide?330:280),wide?34:30,'#111827');extraY+=eh+12}
-if(st>2){const fh=Math.min(64,Math.max(48,(contentBottom-extraY-8)/2));for(let n=1;n<=2;n++){const t=p['fact'+n];if(!t)continue;rr(pad,extraY,W-2*pad,fh,18,S.factColor||'#d8ecff');fit(x,'💡 FACT '+n+':',pad+18,extraY+fh/2,wide?220:170,wide?27:23,'#1645ae');fit(x,t,pad+(wide?245:190),extraY+fh/2,W-(wide?300:240),wide?32:27,'#12304f');extraY+=fh+10}}
+rr(pad,qY,leftW,qH,22,'#fff0f1');fit(x,qText,pad+22,qY+qH/2,leftW-44,Math.min(+S.questionSize||58,wide?56:48),S.qColor||'#a91519');
+const optTop=qY+qH+gap;
+for(let n=0;n<4;n++){const key='abcd'[n],oy=optTop+n*(optH+gap),correct=st>0&&p.answer===key.toUpperCase(),ow=leftW;rr(pad,oy,ow,optH,18,correct?(S.answerColor||'#07852f'):'#fff');if(!correct){x.strokeStyle='#d7dce8';x.lineWidth=2;x.stroke()}rr(pad+8,oy+6,Math.min(68,optH-12),optH-12,15,correct?'#16a34a':'#e8edf7');fit(x,key.toUpperCase()+'.',pad+8+Math.min(34,(optH-12)/2),oy+optH/2,56,wide?30:26,correct?'#fff':'#111827','center');fit(x,p[key],pad+88,oy+optH/2,ow-112,Math.min(+S.optionSize||42,wide?42:36),correct?'#fff':'#111827')}
+let extraY=optTop+4*(optH+gap)+gap;
+if(showBrief){rr(pad,extraY,leftW,briefH,16,S.explainColor||'#fff0bd');fit(x,'📖  '+(S.lang==='hi'?'व्याख्या:':'EXPLANATION:'),pad+16,extraY+briefH/2,wide?210:150,wide?22:18,'#8b2c16');fit(x,p.brief,pad+(wide?230:170),extraY+briefH/2,leftW-(wide?250:190),wide?26:21,'#111827');extraY+=briefH+gap}
+if(showFacts){for(let n=1;n<=2;n++){const t=p['fact'+n];if(!t)continue;rr(pad,extraY,leftW,factH,15,S.factColor||'#d8ecff');fit(x,'💡 FACT '+n+':',pad+14,extraY+factH/2,wide?170:125,wide?21:17,'#1645ae');fit(x,t,pad+(wide?195:145),extraY+factH/2,leftW-(wide?210:160),wide?25:20,'#12304f');extraY+=factH+gap}}
 x.save();x.globalAlpha=+S.wmOpacity/100;fit(x,S.watermark,W/2,H*.70,W*.8,76,'#64748b','center');x.restore();
 paint(x,W,H,p,cv===$('cv'));
 const used=[[pad,qY,leftW,qH]];for(let n=0;n<4;n++)used.push([pad,optTop+n*(optH+optGap),leftW,optH]);
