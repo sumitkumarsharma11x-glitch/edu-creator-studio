@@ -30,7 +30,7 @@ body.timer-off #recordTimer{display:none!important}
 <script>
 const $=id=>document.getElementById(id),KEYS=['question','a','b','c','d','answer','brief','fact1','fact2'],MAX=100,TITLE={question:'Question',a:'Option A',b:'Option B',c:'Option C',d:'Option D',answer:'Correct answer (A-D)',brief:'Brief',fact1:'Fact 1',fact2:'Fact 2'},STORE='edu-studio';
 const blank=()=>Object.fromEntries(KEYS.map(k=>[k,'']));
-let S={pages:[],cur:0,format:'1920,1080',channel:'',tagline:'',headColor:'#ffee00',headText:'#000000',footColor:'#111111',footText:'#ffffff',qColor:'#c00000',questionSize:60,optionSize:52,timerSeconds:15,endTitle:'Thanks for watching!',endMessage:'Like • Share • Subscribe',youtube:'',telegram:'',whatsapp:'',notes:'For Notes',app:'',watermark:'',wmOpacity:'12',bar:'100',logo:'',pending:[],assets:{}},stage=0,canSave=true;
+let S={pages:[],cur:0,format:'1920,1080',channel:'',tagline:'',headColor:'#ffee00',headText:'#000000',footColor:'#111111',footText:'#ffffff',qColor:'#a91519',panelColor:'#f8fafc',answerColor:'#07852f',factColor:'#d8ecff',explainColor:'#fff0bd',questionSize:60,optionSize:52,timerSeconds:15,endTitle:'Thanks for watching!',endMessage:'Like • Share • Subscribe',youtube:'',telegram:'',whatsapp:'',notes:'For Notes',app:'',watermark:'',wmOpacity:'12',bar:'100',logo:'',pending:[],assets:{}},stage=0,canSave=true;
 canSave=false;
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
 function problems(p){const m=KEYS.filter(k=>!p[k].trim());if(p.answer&&!/^[ABCD]$/.test(p.answer))m.push('valid answer');if(p.question&&S.pages.filter(x=>norm(x.question)===norm(p.question)).length>1)m.push('unique question');return m}
@@ -83,38 +83,60 @@ const next=drag.corner?{w:cl(o.w+dx,sel.type==='line'?0:.03,1-o.x),h:cl(o.h+dy,s
 cv.onpointerup=cv.onpointercancel=()=>{if(drag?.moved)save();drag=null}}
 function fit(x,t,px,py,w,size,color,align='left'){if(!t)return;x.font='700 '+size+'px Calibri,Carlito,system-ui,sans-serif';const m=x.measureText(t).width;if(m>w)x.font='700 '+size*w/m+'px Calibri,Carlito,system-ui,sans-serif';x.fillStyle=color;x.textAlign=align;x.textBaseline='middle';x.fillText(t,px,py);x.textAlign='left';x.textBaseline='top'}
 function box(x,a,b,w,h,color){x.fillStyle=color;x.beginPath();x.roundRect(a,b,w,h,14);x.fill()}
-function draw(cv=$('cv'),i=S.cur,st=stage){const[W,H]=S.format.split(',').map(Number),x=cv.getContext('2d'),p=S.pages[i],wide=W>H,pad=30,k=+S.bar/100;cv.width=W;cv.height=H;x.textBaseline='top';x.fillStyle='#fff';x.fillRect(0,0,W,H);if(!p){if(cv===$('cv'))$('status').textContent='No pages yet — import questions above to generate pages.';return 0}
-const hr=105*k,head=wide?hr:hr*2,fr=90*k,foot=wide?fr:fr*2;
-box(x,8,8,W-16,head,S.headColor);
-const lw=wide?W*.7:W-16;let lx=24;
-if(logo.complete&&logo.naturalWidth){const r=Math.min(hr*1.3/logo.naturalWidth,(hr-20)/logo.naturalHeight);x.drawImage(logo,lx,8+(hr-logo.naturalHeight*r)/2,logo.naturalWidth*r,logo.naturalHeight*r);lx+=logo.naturalWidth*r+16}
-box(x,lx,8+hr*.27,190*k,hr*.46,'#d71920');fit(x,LB('sub'),lx+95*k,8+hr*.5,170*k,32*k,'#fff','center');lx+=190*k+20;
-fit(x,S.channel,lx,8+hr*.3,lw-lx-10,38*k,S.headText);fit(x,S.youtube,lx,8+hr*.72,lw-lx-10,32*k,S.headText);
-const tx=wide?lw:8,ty=wide?8:8+hr,tw=wide?W-8-lw:W-16;box(x,tx,ty,tw,hr,'#111');
-fit(x,S.tagline,tx+24,ty+hr*.3,tw-48,34*k,'#ffe11b');fit(x,S.telegram&&'Telegram: '+S.telegram,tx+24,ty+hr*.72,tw-48,32*k,'#fff');
-const fy=H-8-foot;box(x,8,fy,W-16,foot,S.footColor);
-const parts=[S.notes,S.whatsapp&&'WhatsApp: '+S.whatsapp,S.app];
-if(wide){fit(x,parts[0],30,fy+fr/2,W*.16,40*k,S.footText);fit(x,parts[1],W*.19,fy+fr/2,W*.36,40*k,S.footText);fit(x,parts[2],W-30,fy+fr/2,W*.42,40*k,S.footText,'right')}else{fit(x,[parts[0],parts[1]].filter(Boolean).join('   '),W/2,fy+fr/2,W-60,42*k,S.footText,'center');fit(x,parts[2],W/2,fy+fr*1.5,W-60,42*k,S.footText,'center')}
-const sh=(p.subject||S.exam)?54:0,top=head+34+sh,room=fy-top-20;let bx=pad;if(p.subject)bx+=subBadge(x,bx,head+30,p.subject)+14;if(S.exam)examBadge(x,bx,head+30,S.exam,W-bx-(cv===$('cv')&&document.body.classList.contains('recording')?440:30));
+function draw(cv=$('cv'),i=S.cur,st=stage){
+const[W,H]=S.format.split(',').map(Number),x=cv.getContext('2d'),p=S.pages[i],wide=W>H,pad=36,k=+S.bar/100;
+cv.width=W;cv.height=H;x.textBaseline='top';
+const rr=(a,b,w,h,r,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
+const grad=(a,b,w,h,c1,c2,vertical=false)=>{const g=x.createLinearGradient(a,b,vertical?a:b,vertical?b+h:a+w);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(a,b,w,h)};
+x.fillStyle='#f8fafc';x.fillRect(0,0,W,H);
+if(!p){if(cv===$('cv'))$('status').textContent='No pages yet — import questions above to generate pages.';return 0}
+const hr=(wide?116:180)*k,head=hr,fr=(wide?88:150)*k,foot=fr;
+grad(0,0,W,head,'#080f36','#65118b');rr(14,12,wide?300:W-28,head-24,24,'#e11d48');
+fit(x,LB('sub'),wide?164:W/2,head/2,wide?260:W-80,wide?34:42,'#fff','center');
+let lx=wide?340:24;
+if(logo.complete&&logo.naturalWidth){const r=Math.min((wide?90:120)/logo.naturalWidth,(head-24)/logo.naturalHeight);x.drawImage(logo,lx, (head-logo.naturalHeight*r)/2,logo.naturalWidth*r,logo.naturalHeight*r);lx+=logo.naturalWidth*r+16}
+fit(x,S.channel||'ROJGAR DWAAR',lx,head*.37,(wide?W*.42:W-48),wide?46:48,'#fff');
+fit(x,S.youtube,lx,head*.73,(wide?W*.42:W-48),wide?25:30,'#e2e8f0');
+const tx=wide?W*.66:12,ty=wide?12:head+4,tw=wide?W*.33-24:W-24,th=wide?head-24:head*.72;
+rr(tx,ty,tw,th,24,'#facc15');fit(x,S.tagline||'आज का GK Quiz – 5 महत्वपूर्ण सवाल',tx+tw/2,ty+th/2,tw-32,wide?31:34,'#111827','center');
+const fy=H-foot-10;rr(10,fy,W-20,foot,24,S.footColor||'#080f36');
+const parts=[S.notes||'www.rojgardwaar.in',S.whatsapp&&'WhatsApp: '+S.whatsapp,S.app||'Like | Share | Subscribe'].filter(Boolean);
+if(wide){fit(x,parts[0],34,fy+foot/2,W*.29,34*k,S.footText||'#fff');if(parts[1])fit(x,parts[1],W*.49,fy+foot/2,W*.28,34*k,S.footText||'#fff','center');fit(x,parts[2],W-34,fy+foot/2,W*.27,34*k,S.footText||'#fff','right')}
+else{fit(x,parts.join('   •   '),W/2,fy+foot/2,W-60,32*k,S.footText||'#fff','center')}
+const sh=(p.subject||S.exam)?52:0,top=head+28+sh,room=fy-top-18;
+let bx=pad;if(p.subject)bx+=subBadge(x,bx,head+18,p.subject)+14;if(S.exam)examBadge(x,bx,head+18,S.exam,W-bx-24);
+const badgeY=head+sh+18;
 if(cv===$('cv')&&document.body.classList.contains('recording')){
- const names=[LB('q'),LB('ans'),LB('brief'),LB('facts')],label=LB('q')+' '+(i+1)+' / '+S.pages.length+'  •  '+names[st];
- x.save();box(x,W-430,top+4,410,48,'#172554');fit(x,label,W-225,top+28,380,24,'#ffffff','center');
- x.fillStyle='#cbd5e1';x.fillRect(pad,top+8,W-2*pad,7);
- x.fillStyle='#2563eb';x.fillRect(pad,top+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),7);if(st===0&&timerLeft>0){box(x,W-210,top+66,190,58,'#7f1d1d');fit(x,LB('time')+': '+timerLeft+'s',W-115,top+95,170,30,'#fff','center')}x.restore();
+const names=[LB('q'),LB('ans'),LB('brief'),LB('facts')],label=LB('q')+' '+(i+1)+' / '+S.pages.length+'  •  '+names[st];
+rr(W-420,badgeY+4,390,44,18,'#172554');fit(x,label,W-225,badgeY+26,360,22,'#fff','center');
+x.fillStyle='#cbd5e1';x.fillRect(pad,badgeY+8,W-2*pad,6);x.fillStyle='#2563eb';x.fillRect(pad,badgeY+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),6);
 }
-x.save();x.globalAlpha=+S.wmOpacity/100;fit(x,S.watermark,W/2,top+room*.62,W*.8,110,'#64748b','center');x.restore();
-const base=wide?{q:+S.questionSize||60,o:+S.optionSize||52,t:38}:{q:(+S.questionSize||60)*.97,o:(+S.optionSize||52)*.96,t:38};
-if(st===4){x.save();x.fillStyle='#0f172a';x.fillRect(0,0,W,H);x.fillStyle='#facc15';x.textAlign='center';x.textBaseline='middle';x.font='700 '+Math.round(Math.min(W,H)*.065)+'px system-ui';x.fillText(S.endTitle||'Thanks for watching!',W/2,H*.43);x.fillStyle='#fff';x.font='600 '+Math.round(Math.min(W,H)*.032)+'px system-ui';x.fillText(S.endMessage||'Like • Share • Subscribe',W/2,H*.54);x.font='700 '+Math.round(Math.min(W,H)*.025)+'px system-ui';x.fillStyle='#f87171';x.fillText(S.channel||'SUBSCRIBE',W/2,H*.68);x.restore();return 1;}
-const rows=[{t:'Q'+(i+1)+') '+p.question,size:base.q,color:S.qColor,after:40}];
-for(const key of['a','b','c','d'])rows.push({t:key.toUpperCase()+'.   '+p[key],size:base.o,color:'#000',box:st>0&&p.answer===key.toUpperCase()?'#15803d':null,after:6});
-if(st>1){rows.push({t:LB('briefx'),size:base.t*.72,color:'#92400e',after:4});rows.push({t:p.brief,size:base.t,color:'#111',box:'#fff7d6',after:12})}
-if(st>2){rows.push({t:LB('dyk'),size:base.t*.82,color:'#075985',after:6});for(const n of[1,2])rows.push({t:LB('fact')+' '+n+'  •  '+p['fact'+n],size:base.t*1.08,color:'#0c4a6e',box:'#dbeafe',after:10})}
-const font=(r,z)=>x.font='700 '+r.size*z+'px Calibri,Carlito,system-ui,sans-serif';
-function layout(z){let h=0;const out=rows.map(r=>{font(r,z);const lines=wrap(x,r.t,W-2*pad-20),rh=lines.length*r.size*z*1.25+12*z;h+=rh+r.after*z;return{r,lines,rh}});return{out,h}}
-let z=1,L=layout(z);while(L.h>room&&z>.05){z*=.95;L=layout(z)}
-const used=[];let y=top,ri=0;for(const{r,lines,rh}of L.out){const A=anim(cv,ri++,st);x.save();x.globalAlpha=A.a;x.translate(A.dx,A.dy);font(r,z);used.push([pad,y,Math.max(...lines.map(l=>x.measureText(l).width)),rh]);if(r.box){x.save();if(r.box==='#15803d'&&cv===$('cv')&&document.body.classList.contains('recording')&&st===1){const pl=.5+.5*Math.sin(Date.now()/260);x.globalAlpha*=.8+.2*pl;x.shadowColor='#4ade80';x.shadowBlur=14+26*pl};box(x,pad-10,y,W-2*pad+20,rh,r.box);x.restore();}font(r,z);x.fillStyle=r.box==='#15803d'?'#fff':r.color;lines.forEach((l,n)=>x.fillText(l,pad,y+8*z+n*r.size*z*1.25));y+=rh+r.after*z;x.restore()}
-paint(x,W,H,p,cv===$('cv'));const over=covers(p,W,H,used,[[8,8,W-16,head],[8,fy,W-16,foot]]);cv.dataset.over=over;
-if(cv===$('cv'))$('status').textContent='Page '+(i+1)+', stage '+(st+1)+' of 4'+(z<.55?'. Text is very small: shorten it.':'')+(over?'. Warning: '+over+' object(s) cover quiz content.':'')+(canSave?'':' Autosave off.');return z}
+const contentTop=top+64,contentBottom=fy-18,contentH=contentBottom-contentTop;
+const rightW=wide?Math.min(W*.29,470):0,leftW=wide?W-rightW-pad*3:W-pad*2;
+const qText='Q'+(i+1)+') '+p.question;
+const qY=contentTop,qH=Math.max(82,Math.min(contentH*.19,118));
+rr(pad,qY,leftW,qH,26,'#fff0f1');fit(x,qText,pad+24,qY+qH/2,leftW-48,wide?58:50,S.qColor||'#a91519');
+if(wide){
+const ix=pad+leftW+16,iy=contentTop,iw=rightW-16,ih=Math.min(contentH*.72,440);
+rr(ix,iy,iw,ih,28,'#071b3b');
+const cx=ix+iw*.58,cy=iy+ih*.42,rad=Math.min(iw,ih)*.29;
+const rg=x.createRadialGradient(cx-rad*.25,cy-rad*.25,rad*.08,cx,cy,rad);rg.addColorStop(0,'#fff');rg.addColorStop(.55,'#dbeafe');rg.addColorStop(1,'#64748b');x.fillStyle=rg;x.beginPath();x.arc(cx,cy,rad,0,Math.PI*2);x.fill();
+x.fillStyle='#2563eb';x.beginPath();x.ellipse(ix+iw*.25,iy+ih*.86,iw*.44,ih*.23,-.12,0,Math.PI*2);x.fill();
+x.fillStyle='#22c55e';x.beginPath();x.ellipse(ix+iw*.24,iy+ih*.82,iw*.32,ih*.14,-.12,0,Math.PI*2);x.fill();
+fit(x,'✦',ix+iw*.18,iy+ih*.2,28,32,'#fff');fit(x,'✦',ix+iw*.78,iy+ih*.12,28,32,'#fff');
+}
+const optTop=qY+qH+18, optGap=10, optH=Math.max(54,Math.min(72,(contentBottom-optTop)*.17));
+for(let n=0;n<4;n++){const key='abcd'[n],oy=optTop+n*(optH+optGap),correct=st>0&&p.answer===key.toUpperCase(),ow=wide?leftW:W-pad*2;rr(pad,oy,ow,optH,24,correct?(S.answerColor||'#07852f'):'#fff');if(!correct){x.strokeStyle='#d7dce8';x.lineWidth=3;x.stroke()}rr(pad+12,oy+8,Math.min(88,optH-16),optH-16,20,correct?'#16a34a':'#e8edf7');fit(x,key.toUpperCase()+'.',pad+12+Math.min(44,(optH-16)/2),oy+optH/2,70,wide?36:32,correct?'#fff':'#111827','center');fit(x,p[key],pad+112,oy+optH/2,ow-145,wide?46:40,correct?'#fff':'#111827')}
+let extraY=optTop+4*(optH+optGap)+8;
+if(st>1&&p.brief){const eh=Math.min(70,Math.max(52,(contentBottom-extraY)*.24));rr(pad,extraY,W-2*pad,eh,20,S.explainColor||'#fff0bd');fit(x,'📖  '+(S.lang==='hi'?'व्याख्या:':'EXPLANATION:'),pad+20,extraY+eh/2,Math.min(260,W*.2),wide?25:24,'#8b2c16');fit(x,p.brief,pad+wide?260:220,extraY+eh/2,W-(wide?330:280),wide?34:30,'#111827');extraY+=eh+12}
+if(st>2){const fh=Math.min(64,Math.max(48,(contentBottom-extraY-8)/2));for(let n=1;n<=2;n++){const t=p['fact'+n];if(!t)continue;rr(pad,extraY,W-2*pad,fh,18,S.factColor||'#d8ecff');fit(x,'💡 FACT '+n+':',pad+18,extraY+fh/2,wide?220:170,wide?27:23,'#1645ae');fit(x,t,pad+(wide?245:190),extraY+fh/2,W-(wide?300:240),wide?32:27,'#12304f');extraY+=fh+10}}
+x.save();x.globalAlpha=+S.wmOpacity/100;fit(x,S.watermark,W/2,contentBottom-12,W*.8,76,'#64748b','center');x.restore();
+paint(x,W,H,p,cv===$('cv'));
+const used=[[pad,qY,leftW,qH]];for(let n=0;n<4;n++)used.push([pad,optTop+n*(optH+optGap),leftW,optH]);
+const over=covers(p,W,H,used,[[0,0,W,head],[10,fy,W-20,foot]]);cv.dataset.over=over;
+if(cv===$('cv'))$('status').textContent='Page '+(i+1)+', stage '+(st+1)+' of 4'+(over?'. Warning: '+over+' object(s) cover quiz content.':'')+(canSave?'':' Autosave off.');
+return 1;
+}
 
 function refresh(){save();list();form();draw()}
 function go(i){if(!S.pages.length)return;S.cur=Math.max(0,Math.min(i,S.pages.length-1));stage=0;refresh()}
@@ -183,7 +205,7 @@ $('file').onchange=async e=>{if(e.target.files[0])$('bulk').value=await e.target
 function down(name,body){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body]));a.download=name;a.click()}
 $('json').onclick=()=>down('questions.json',JSON.stringify(S.pages,null,2));
 $('csv').onclick=()=>down('questions.csv','\uFEFF'+[[...KEYS,'subject'],...S.pages.map(p=>[...KEYS.map(k=>p[k]),p.subject||''])].map(r=>r.map(v=>'"'+v.replace(/"/g,'""')+'"').join(',')).join('\n'));
-const BRAND={questionSize:'Question font size',optionSize:'Options font size',endTitle:'End screen title',endMessage:'End screen message',channel:'Channel name',youtube:'YouTube link',telegram:'Telegram link',tagline:'Headline / tagline',notes:'Footer label',whatsapp:'WhatsApp number',app:'Application name / footer text',watermark:'Watermark text',wmOpacity:'Watermark opacity',bar:'Header and footer size',headColor:'Header colour',headText:'Header text colour',footColor:'Footer colour',footText:'Footer text colour',qColor:'Question colour'};
+const BRAND={questionSize:'Question font size',optionSize:'Options font size',endTitle:'End screen title',endMessage:'End screen message',channel:'Channel name',youtube:'YouTube link',telegram:'Telegram link',tagline:'Headline / tagline',notes:'Footer label',whatsapp:'WhatsApp number',app:'Application name / footer text',watermark:'Watermark text',wmOpacity:'Watermark opacity',bar:'Header and footer size',headColor:'Header colour',headText:'Header text colour',footColor:'Footer colour',footText:'Footer text colour',qColor:'Question colour',panelColor:'Panel colour',answerColor:'Correct answer colour',factColor:'Facts panel colour',explainColor:'Explanation panel colour'};
 for(const[k,name]of Object.entries(BRAND)){const l=document.createElement('label'),n=document.createElement('input');n.id=k;n.type=/Color|Text$/.test(k)&&!['endTitle','endMessage'].includes(k)?'color':['questionSize','optionSize'].includes(k)?'number':k==='wmOpacity'||k==='bar'?'range':'text';if(n.type==='range'){n.min=k==='bar'?70:3;n.max=k==='bar'?130:40}l.append(name,n);$('brand').append(l)}
 for(const k of['format',...Object.keys(BRAND),'timerSeconds']){$(k).value=S[k]??(k==='timerSeconds'?15:'');$(k).oninput=()=>{S[k]=['questionSize','optionSize','timerSeconds'].includes(k)?+$(k).value:$(k).value;save();draw()}}
 $('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL();save();loadLogo();URL.revokeObjectURL(im.src)};im.onerror=()=>alert('This file is not a readable image.');im.src=URL.createObjectURL(f);e.target.value=''};
@@ -326,18 +348,34 @@ const SUBALIAS={ca:'Current Affairs','current affair':'Current Affairs','static 
 function normSub(v){const k=String(v).trim().toLowerCase();return SUBJECTS.find(n=>n.toLowerCase()===k)||SUBALIAS[k]||String(v).trim()}
 const subColor=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return 'hsl('+h+',65%,36%)'};
 function subBadge(x,px,py,name){const t=name.toUpperCase();x.save();x.font='700 30px Calibri,Carlito,system-ui,sans-serif';const w=x.measureText(t).width+40;x.fillStyle=subColor(name);x.beginPath();x.roundRect(px,py,w,44,22);x.fill();x.fillStyle='#fff';x.textAlign='left';x.textBaseline='middle';x.fillText(t,px+20,py+23);x.restore();return w}
+function subjectGroup(n){
+const groups=[
+['General Knowledge',['Current Affairs','Static GK','General Knowledge (GK)','General Awareness','Indian History','Ancient History','Medieval History','Modern History','World History','Indian Polity','Indian Constitution','Geography','Indian Geography','World Geography','Indian Economy','Economics','Environment & Ecology','Art & Culture','Sports','Awards & Honours','Books & Authors','Important Days','Government Schemes','Science & Technology','West Bengal GK','Jharkhand GK','Bihar GK','Uttar Pradesh GK','Rajasthan GK','Madhya Pradesh GK','Assam GK','North-East India GK','State History & Geography','State Current Affairs','Miscellaneous']],
+['Science',['General Science','Physics','Chemistry','Biology']],
+['Mathematics',['Mathematics','Arithmetic','Number System','Simplification','Percentage','Profit & Loss','Ratio & Proportion','Average','Time & Work','Time, Speed & Distance','Simple & Compound Interest','Algebra','Geometry','Mensuration','Trigonometry','Data Interpretation','Statistics']],
+['Reasoning',['Reasoning','Verbal Reasoning','Non-Verbal Reasoning','Logical Reasoning','Analytical Reasoning','Coding-Decoding','Blood Relations','Direction Test','Series','Analogy','Classification','Syllogism','Venn Diagram','Seating Arrangement','Puzzles','Statement & Conclusion']],
+['English',['English','English Grammar','Vocabulary','Synonyms & Antonyms','Error Detection','Sentence Improvement','Reading Comprehension','Cloze Test','Idioms & Phrases','One Word Substitution']],
+['Hindi',['Hindi','Hindi Grammar','संधि','समास','पर्यायवाची','विलोम शब्द','मुहावरे एवं लोकोक्तियाँ','तत्सम एवं तद्भव','वाक्य शुद्धि']],
+['Computer & Technical',['Computer Knowledge','Computer Fundamentals','Hardware & Software','Operating System','MS Office','Internet & Networking','Database','Cyber Security','Basic Electrical & Electronics','Mechanical Engineering','Civil Engineering']],
+['Other Subjects',['Banking Awareness','Financial Awareness','Agriculture','Teaching Aptitude','Child Development & Pedagogy','Research Aptitude','Defence Studies']]];
+return groups.find(g=>g[1].includes(n))?.[0]||'Other Subjects';
+}
 function SUBJ(){
 const _fm=form;form=function(){_fm();const p=S.pages[S.cur];if(!p)return;
-const l=document.createElement('label');l.textContent='Subject / Category';
-const sel=document.createElement('select');sel.id='subjectSelect';
-sel.append(new Option('Select a subject / category',''));
-SUBJECTS.forEach(n=>sel.append(new Option(n,n)));
-const custom=document.createElement('input');custom.id='customSubject';custom.placeholder='Or type a custom subject...';
-if(SUBJECTS.includes(p.subject||''))sel.value=p.subject;else custom.value=p.subject||'';
+const wrap=document.createElement('section');wrap.className='subject-picker';wrap.style.cssText='padding:12px;margin:10px 0;border:1px solid #3b4d68;border-radius:12px;background:#13233a';
+const title=document.createElement('b');title.textContent='📚 Subject / Category (109 options)';
+const search=document.createElement('input');search.type='search';search.placeholder='Search subject... e.g. Biology, SSC, Maths';search.style.marginTop='8px';
+const sel=document.createElement('select');sel.id='subjectSelect';sel.style.width='100%';
+const custom=document.createElement('input');custom.id='customSubject';custom.placeholder='Or type your own subject manually...';
+const render=()=>{const q=search.value.trim().toLowerCase(),current=p.subject||'';sel.replaceChildren(new Option('Choose from 109 subjects',''));
+const groups={};SUBJECTS.filter(n=>!q||n.toLowerCase().includes(q)).forEach(n=>(groups[subjectGroup(n)]??=[]).push(n));
+Object.entries(groups).forEach(([g,names])=>{const og=document.createElement('optgroup');og.label=g;names.forEach(n=>og.append(new Option(n,n)));sel.append(og)});
+sel.value=SUBJECTS.includes(current)?current:'';};
+search.oninput=render;render();if(!SUBJECTS.includes(p.subject||''))custom.value=p.subject||'';
 sel.onchange=()=>{if(sel.value){p.subject=sel.value;custom.value='';save();draw();list()}};
 custom.oninput=()=>{const v=custom.value.trim();if(v){p.subject=v;sel.value=''}else if(!sel.value)delete p.subject;save();draw();list()};
-l.append(sel,custom);$('form').prepend(l)};
-let subF='';const sel=document.createElement('select');sel.id='subFilter';sel.title='Subject ke hisaab se questions filter karein';sel.onchange=()=>{subF=sel.value;list()};$('search').before(sel);
+wrap.append(title,search,sel,custom);$('form').prepend(wrap)};
+let subF='';const sel=document.createElement('select');sel.id='subFilter';sel.title='Filter questions by subject';sel.onchange=()=>{subF=sel.value;list()};$('search').before(sel);
 const _ls=list;list=function(){_ls();const used=[...new Set(S.pages.map(p=>p.subject).filter(Boolean))].sort(),sig=used.join('|');
 if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.replaceChildren(new Option('All subjects',''),...used.map(u=>new Option(u,u)));if(!used.includes(subF))subF=''}sel.value=subF;
 $('list').querySelectorAll('li').forEach(li=>{const p=S.pages[+li.firstChild.dataset.i],sp=li.querySelector('span');if(!p)return;if(p.subject)sp.textContent='['+p.subject+'] '+sp.textContent;if(subF&&p.subject!==subF)li.style.display='none'})};
