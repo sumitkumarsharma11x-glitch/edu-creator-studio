@@ -128,23 +128,23 @@ function csvRows(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){co
 function text(t){
   // Accept plain text, Markdown lists/bold labels, and compact single-line question blocks.
   t=String(t||'').replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'');
-  t=t.replace(/\*\*(Q(?:uestion)?\\s*\\d*\\s*[.:)]|[A-D]\\s*[.:)\\-]|(?:answer|ans|brief|explanation|fact\\s*[12]|subject|category|topic)\\s*:)\*\*/gi,'$1');
+  t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:)\*\*/gi,'$1');
   // Remove list markers before recognized labels (e.g. "- A." / "• Answer:").
-  t=t.replace(/(^|\n)[ \\t]*[-*•][ \\t]*(?=(?:Q(?:uestion)?\\s*\\d*\\s*[.:)]|(?:OPTION\\s*)?[A-D]\\s*[.:)\\-]|(?:answer|ans|brief|explanation|fact\\s*[12]|subject|category|topic)\\s*:)/gi,'$1');
+  t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:))/gi,'$1');
   // Split compact pasted blocks where labels share a line.
-  t=t.replace(/[ \\t]+(?=(?:Q(?:uestion)?\\s*\\d*\\s*[.:)]|(?:OPTION\\s*)?[A-D]\\s*[.:)\\-]|(?:answer|ans|brief|explanation|fact\\s*[12]|subject|category|topic)\\s*:))/gi,'\n');
+  t=t.replace(/[ \t]+(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:))/gi,'\n');
   const out=[];let p=null,last=null,started=false;
   const tags=[
-    [/^(?:Q(?:uestion)?\\s*\\d*\\s*[.:)]|\\d+[.)])\\s*/i,'question'],
-    [/^(?:OPTION\\s*)?A\\s*[.:)\\-]\\s*/i,'a'],
-    [/^(?:OPTION\\s*)?B\\s*[.:)\\-]\\s*/i,'b'],
-    [/^(?:OPTION\\s*)?C\\s*[.:)\\-]\\s*/i,'c'],
-    [/^(?:OPTION\\s*)?D\\s*[.:)\\-]\\s*/i,'d'],
-    [/^(?:answer|ans)\\s*:\\s*/i,'answer'],
-    [/^(?:brief|explanation)\\s*:\\s*/i,'brief'],
-    [/^fact\\s*1\\s*:\\s*/i,'fact1'],
-    [/^fact\\s*2\\s*:\\s*/i,'fact2'],
-    [/^(?:subject|category|topic)\\s*:\\s*/i,'subject']
+    [/^(?:Q(?:uestion)?\s*\d*\s*[.:)]|\d+[.)])\s*/i,'question'],
+    [/^(?:OPTION\s*)?A\s*[.:)\-]\s*/i,'a'],
+    [/^(?:OPTION\s*)?B\s*[.:)\-]\s*/i,'b'],
+    [/^(?:OPTION\s*)?C\s*[.:)\-]\s*/i,'c'],
+    [/^(?:OPTION\s*)?D\s*[.:)\-]\s*/i,'d'],
+    [/^(?:answer|ans)\s*:\s*/i,'answer'],
+    [/^(?:brief|explanation)\s*:\s*/i,'brief'],
+    [/^fact\s*1\s*:\s*/i,'fact1'],
+    [/^fact\s*2\s*:\s*/i,'fact2'],
+    [/^(?:subject|category|topic)\s*:\s*/i,'subject']
   ];
   for(const raw of t.split('\n')){
     const line=raw.trim();if(!line)continue;
