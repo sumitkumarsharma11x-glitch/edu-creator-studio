@@ -194,7 +194,7 @@ $('del').onclick=()=>remove([S.cur]);$('delSel').onclick=()=>remove([...document
 function csvRows(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}else if(c==='"')q=true;else if(c===','){R.at(-1).push(v);v=''}else if(c==='\n'){R.at(-1).push(v);v='';R.push([])}else if(c!=='\r')v+=c}R.at(-1).push(v);return R.filter(r=>r.join('').trim())}
 function text(t){
   // Accept plain text, Markdown lists/bold labels, and compact single-line question blocks.
-  t=String(t||'').replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'');
+  t=String(t||'').replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'').replace(/^\s*```[^\n]*\n?/,'').replace(/\n?\s*```\s*$/,'');
   t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:)\*\*/gi,'$1');
   // Remove list markers before recognized labels (e.g. "- A." / "• Answer:").
   t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:))/gi,'$1');
@@ -243,8 +243,14 @@ gen.onclick=async()=>{if(busy)return;busy=true;gen.disabled=close.disabled=drop.
 const empty=!S.pages.length||(S.pages.length===1&&KEYS.every(k=>!S.pages[0][k])&&!S.pages[0].objects?.length),start=empty?0:S.pages.length,made=[];for(const p of ready){made.push(structuredClone(p));if(made.length%10===0||made.length===ready.length){head.textContent='Creating page '+made.length+' of '+ready.length;await new Promise(r=>setTimeout(r))}}
 S.pages=empty?made:S.pages.concat(made);S.pending=left;busy=false;go(start);if(left.length){review()}else R.hidden=true};
 const actions=el('div');actions.className='review-actions';actions.append(gen,close,drop);R.replaceChildren(head,actions,...rows);update()}
-$('import').onclick=()=>{let items;try{items=parse($('bulk').value).map(clean)}catch(e){return alert('Could not read this input. Nothing was added.')}
-if(!items.length)return alert('Paste questions first.');if(items.length>MAX)return alert(items.length+' questions detected. The maximum is '+MAX+' per batch. Nothing was removed: your text is still in the box. Split it into batches of '+MAX+' or fewer.');S.pending=S.pending.concat(items);$('bulk').value='';save();list();review()};
+const bulk=$('bulk');
+bulk.addEventListener('paste',e=>{const clip=e.clipboardData?.getData('text/plain');if(clip){e.preventDefault();const a=bulk.selectionStart??bulk.value.length,b=bulk.selectionEnd??a;bulk.value=bulk.value.slice(0,a)+clip+bulk.value.slice(b);bulk.setSelectionRange(a+clip.length,a+clip.length);bulk.focus()}});
+const pasteBtn=el('button','📋 Paste from clipboard');$('import').before(pasteBtn);
+pasteBtn.onclick=async()=>{try{const clip=await navigator.clipboard.readText();if(!clip.trim())return alert('Clipboard is empty. Copy your questions first.');bulk.value=clip;bulk.focus();bulk.setSelectionRange(bulk.value.length,bulk.value.length)}catch(e){bulk.focus();alert('Clipboard permission blocked. Click inside the Import questions box and press Ctrl+V.') }};
+$('import').onclick=()=>{let items;try{items=parse(bulk.value).map(clean)}catch(e){return alert('Could not read this input: '+(e.message||'invalid format')+'. Nothing was added.')}
+if(!items.length)return alert('No questions detected. Use Q1., A., B., C., D. and Answer: B format.');
+if(items.length>MAX)return alert(items.length+' questions detected. The maximum is '+MAX+' per batch. Your text is still in the box. Split it into batches of '+MAX+' or fewer.');
+S.pending=S.pending.concat(items);bulk.value='';save();list();review()};
 $('pend').onclick=review;
 $('file').onchange=async e=>{if(e.target.files[0])$('bulk').value=await e.target.files[0].text();e.target.value=''};
 function down(name,body){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body]));a.download=name;a.click()}
