@@ -164,13 +164,12 @@ $('del').onclick=()=>remove([S.cur]);$('delSel').onclick=()=>remove([...document
 
 function csvRows(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}else if(c==='"')q=true;else if(c===','){R.at(-1).push(v);v=''}else if(c==='\n'){R.at(-1).push(v);v='';R.push([])}else if(c!=='\r')v+=c}R.at(-1).push(v);return R.filter(r=>r.join('').trim())}
 function text(t){
-  // Accept plain text, Markdown lists/bold labels, and compact single-line question blocks.
+  // Robust bulk parser: one Q block becomes exactly one page; fields are label-driven.
   t=String(t||'').replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'').replace(/^\s*```[^\n]*\n?/,'').replace(/\n?\s*```\s*$/,'');
-  t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:)\*\*/gi,'$1');
-  // Remove list markers before recognized labels (e.g. "- A." / "• Answer:").
-  t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:))/gi,'$1');
-  // Split compact pasted blocks where labels share a line.
-  t=t.replace(/[ \t]+(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:))/gi,'\n');
+  t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:?\*\*/gi,'$1');
+  t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'$1');
+  // Also accept compact pasted text with multiple fields on one line.
+  t=t.replace(/[ \t]+(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'\n');
   const out=[];let p=null,last=null,started=false;
   const tags=[
     [/^(?:Q(?:uestion)?\s*\d*\s*[.:)]|\d+[.)])\s*/i,'question'],
@@ -178,7 +177,7 @@ function text(t){
     [/^(?:OPTION\s*)?B\s*[.:)\-]\s*/i,'b'],
     [/^(?:OPTION\s*)?C\s*[.:)\-]\s*/i,'c'],
     [/^(?:OPTION\s*)?D\s*[.:)\-]\s*/i,'d'],
-    [/^(?:answer|ans)\s*:\s*/i,'answer'],
+    [/^(?:(?:correct\s+)?answer|ans)(?:\s*\([A-D]\))?\s*:\s*/i,'answer'],
     [/^(?:brief|explanation)\s*:\s*/i,'brief'],
     [/^fact\s*1\s*:\s*/i,'fact1'],
     [/^fact\s*2\s*:\s*/i,'fact2'],
@@ -191,9 +190,9 @@ function text(t){
       const key=match[1],value=line.replace(match[0],'').trim();
       if(key==='question'&&p&&p.question.trim()){p=blank();out.push(p)}
       else if(!p){p=blank();out.push(p)}
-      p[key]=value;last=key;started=true;continue;
+      p[key]=key==='answer'?value.toUpperCase().replace(/^OPTION\s*/,'').match(/[ABCD]/)?.[0]||value:value;
+      last=key;started=true;continue;
     }
-    // Ignore introductory prose before the first explicit Q1./Question 1 marker.
     if(!started)continue;
     if(!p){p=blank();out.push(p)}
     if(!last)last='question';
@@ -203,11 +202,11 @@ function text(t){
 }
 function parse(t){t=t.replace(/^\uFEFF/,'').trim();if(!t)return[];if(/^[\[{]/.test(t)){const j=JSON.parse(t);return Array.isArray(j)?j:j.pages||j.questions}if(/^"?question"?\s*,/i.test(t)){const[h,...r]=csvRows(t);return r.map(c=>Object.fromEntries(h.map((k,i)=>[k.trim().toLowerCase(),c[i]||''])))}return text(t)}
 function clean(o){const p=blank();KEYS.forEach(k=>p[k]=String(o[k]??'').trim());p.answer=p.answer.toUpperCase().replace(/^OPTION\s*/,'').replace(/^([ABCD])(?:[.):\-\s].*)?$/s,'$1');if(Array.isArray(o.objects))p.objects=structuredClone(o.objects);const sb=String(o.subject??o.category??'').trim();if(sb)p.subject=normSub(sb);return p}
-function check(){const seen=new Set(S.pages.map(p=>norm(p.question)));return S.pending.map(p=>{const bad=['question','a','b','c','d'].filter(k=>!p[k].trim()).map(k=>TITLE[k]);if(!/^[ABCD]$/.test(p.answer))bad.push('correct answer');const q=norm(p.question);if(q&&seen.has(q))bad.push('duplicate question');else if(!bad.length)seen.add(q);return{bad,noSub:!String(p.subject||'').trim(),missing:['brief','fact1','fact2'].filter(k=>!p[k].trim()).map(k=>TITLE[k])}})}
+function check(){const seen=new Set(S.pages.map(p=>norm(p.question)));return S.pending.map(p=>{const bad=['question','a','b','c','d'].filter(k=>!p[k].trim()).map(k=>TITLE[k]);if(!/^[ABCD]$/.test(p.answer))bad.push('correct answer');const q=norm(p.question);if(q&&seen.has(q))bad.push('duplicate question');else if(!bad.length)seen.add(q);return{bad,missing:['brief','fact1','fact2'].filter(k=>!p[k].trim()).map(k=>TITLE[k])}})}
 function el(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n}
 let busy=false;
 function review(){const R=$('review');R.hidden=false;const head=el('h3'),gen=el('button','Generate All Pages'),close=el('button','← Back to Editor (keep questions)'),drop=el('button','Discard list'),rows=[];
-const update=()=>{const c=check(),ok=c.filter(x=>!x.bad.length).length;head.textContent=c.length+' questions detected: '+ok+' valid, '+(c.length-ok)+' invalid or duplicate, '+c.filter(x=>x.missing.length).length+' with missing brief or facts'+(c.some(x=>x.noSub)?'; WARNING: '+c.filter(x=>x.noSub).length+' without a Subject (assign it later in the editor)':'');gen.disabled=!ok;gen.textContent='Generate All Pages ('+ok+')';c.forEach((x,i)=>{rows[i].firstChild.textContent=(i+1)+'. '+(S.pending[i].question||'(no question)')+(x.bad.length?' | Invalid: '+x.bad.join(', '):'')+(x.missing.length?' | Missing: '+x.missing.join(', '):'')+(x.noSub?' | No Subject':'');rows[i].style.color=x.bad.length?'#ff7d8a':(x.missing.length||x.noSub)?'#ffc86b':''})};
+const update=()=>{const c=check(),ok=c.filter(x=>!x.bad.length).length;head.textContent=c.length+' questions detected: '+ok+' valid, '+(c.length-ok)+' invalid or duplicate, '+c.filter(x=>x.missing.length).length+' with missing brief or facts';gen.disabled=!ok;gen.textContent='Generate All Pages ('+ok+')';c.forEach((x,i)=>{rows[i].firstChild.textContent=(i+1)+'. '+(S.pending[i].question||'(no question)')+(x.bad.length?' | Invalid: '+x.bad.join(', '):'')+(x.missing.length?' | Missing: '+x.missing.join(', '):'');rows[i].style.color=x.bad.length?'#ff7d8a':x.missing.length?'#ffc86b':''})};
 S.pending.forEach(p=>{const d=el('details');d.append(el('summary'));for(const k of KEYS){const l=el('label',TITLE[k]),t=el('textarea');t.value=p[k];t.placeholder='Missing';t.oninput=()=>{p[k]=k==='answer'?t.value.trim().toUpperCase():t.value;save();update()};l.append(t);d.append(l)}rows.push(d)});
 close.onclick=()=>{R.hidden=true;list();form();draw()};drop.onclick=()=>{if(confirm('Discard '+S.pending.length+' question(s) that are not pages yet?')){S.pending=[];save();R.hidden=true;list()}};
 gen.onclick=async()=>{if(busy)return;busy=true;gen.disabled=close.disabled=drop.disabled=true;const c=check(),ready=S.pending.filter((_,i)=>!c[i].bad.length),left=S.pending.filter((_,i)=>c[i].bad.length);
