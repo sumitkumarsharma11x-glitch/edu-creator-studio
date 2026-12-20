@@ -103,6 +103,7 @@ cv.onpointerup=cv.onpointercancel=()=>{if(drag?.moved)save();drag=null}}
 function fit(x,t,px,py,w,size,color,align='left'){if(!t)return;x.font='700 '+size+'px Calibri,Carlito,system-ui,sans-serif';const m=x.measureText(t).width;if(m>w)x.font='700 '+size*w/m+'px Calibri,Carlito,system-ui,sans-serif';x.fillStyle=color;x.textAlign=align;x.textBaseline='middle';x.fillText(t,px,py);x.textAlign='left';x.textBaseline='top'}
 function box(x,a,b,w,h,color){x.fillStyle=color;x.beginPath();x.roundRect(a,b,w,h,14);x.fill()}
 function draw(cv=$('cv'),i=S.cur,st=stage){
+if(S.pages.length){i=Math.max(0,Math.min(Number.isFinite(+i)?Math.trunc(+i):0,S.pages.length-1));if(cv===$('cv'))S.cur=i;}
 const[W,H]=S.format.split(',').map(Number),x=cv.getContext('2d'),p=S.pages[i],wide=W>H,pad=36,k=+S.bar/100;
 cv.width=W;cv.height=H;x.textBaseline='top';
 const rr=(a,b,w,h,r,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
@@ -327,7 +328,7 @@ P.replaceChildren(top,el('h3','Projects'),...rows,el('h3','Backups of the open p
 async function boot(){DEF=structuredClone(S);document.body.inert=true;let note='';
 try{const req=indexedDB.open('edu-studio-db',1);req.onupgradeneeded=()=>{req.result.createObjectStore('meta',{keyPath:'id'});req.result.createObjectStore('data');req.result.createObjectStore('backups',{keyPath:'id'})};db=await wait(req);
 let list=await read('meta');if(!list.length){let data=structuredClone(DEF);const raw=localStorage.getItem(STORE);if(raw)try{data=valid(JSON.parse(raw))}catch(e){note='The old saved project could not be read. It was left untouched.'}await create(raw&&!note?'My first quiz':'New quiz',data);list=await read('meta')}
-const m=list.find(x=>x.id===localStorage.getItem('edu-current'))||list.sort((a,b)=>b.updated-a.updated)[0];pid=m.id;myRev=m.rev;localStorage.setItem('edu-current',pid);S={...DEF,...await read('data',pid)};if(S.pages.length&&S.pages.every(p=>KEYS.every(k=>!String(p[k]||'').trim())&&!(p.objects||[]).length)&&!(S.pending||[]).length)S.pages=[];canSave=true;$('projName').textContent=m.name;$('saveState').textContent=note;
+const m=list.find(x=>x.id===localStorage.getItem('edu-current'))||list.sort((a,b)=>b.updated-a.updated)[0];pid=m.id;myRev=m.rev;localStorage.setItem('edu-current',pid);S={...DEF,...await read('data',pid)};if(!Array.isArray(S.pages))S.pages=[];S.cur=S.pages.length?Math.max(0,Math.min(Number.isFinite(+S.cur)?Math.trunc(+S.cur):0,S.pages.length-1)):0;if(S.pages.length&&S.pages.every(p=>KEYS.every(k=>!String(p[k]||'').trim())&&!(p.objects||[]).length)&&!(S.pending||[]).length)S.pages=[];canSave=true;$('projName').textContent=m.name;$('saveState').textContent=note;
 }catch(e){warn('Project storage is unavailable. Changes will not be saved.')}
 for(const k of['format','timerSeconds',...Object.keys(BRAND)])$(k).value=S[k];loadLogo();refresh();document.body.inert=false;document.querySelectorAll('aside,main').forEach(el=>{el.scrollTop=0;el.scrollLeft=0});window.scrollTo(0,0);requestAnimationFrame(()=>{document.querySelectorAll('aside,main').forEach(el=>{el.scrollTop=0;el.scrollLeft=0});window.scrollTo(0,0)});await backup().catch(()=>{});setInterval(()=>backup().catch(()=>{}),300000)}
 $('projBtn').onclick=()=>panel();
@@ -354,7 +355,7 @@ Object.entries({add:'Nayi blank page',dup:'Current page ki copy',del:'Current pa
 $('bulk').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('import').click()}});
 $('bulk').addEventListener('dragover',e=>e.preventDefault());
 $('bulk').addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)$('bulk').value=await f.text()});
-const sync=()=>{const has=S.pages.length>0;g.hidden=has;sb.hidden=!has;png.hidden=!has;$('wrap').style.display=has?'':'none';sb.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===stage))};
+const sync=()=>{const has=S.pages.length>0;g.hidden=has;sb.hidden=!has;png.hidden=!has;$('wrap').style.display=has?'':'none';$('status').textContent=has?'Page '+(S.cur+1)+' of '+S.pages.length+' — Stage '+(stage+1)+'/4':'No pages yet — import questions above to generate pages.';sb.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===stage))};
 const _d=draw;draw=function(...a){const r=_d.apply(this,a);sync();return r};sync();
 }
 
