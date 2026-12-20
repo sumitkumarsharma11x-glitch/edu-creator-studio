@@ -74,8 +74,28 @@ def main(url):
                 check(tuple(dimensions) == size, f"{fmt} stage {stage + 1} canvas dimensions {dimensions}")
                 check(page.locator("#cv").evaluate("(c) => c.toDataURL('image/png').startsWith('data:image/png;base64,')"), f"{fmt} stage {stage + 1} exports PNG data")
 
+        # Bulk stress test: 100 questions, no Subject field, mixed Answer labels.
+        bulk100 = []
+        for i in range(1, 101):
+            answer_label = "Correct Answer" if i % 2 else "Answer"
+            bulk100.append(
+                f"Q{i}. Bulk test question {i}?\\n"
+                f"A. Option A {i}\\nB. Option B {i}\\nC. Option C {i}\\nD. Option D {i}\\n"
+                f"{answer_label}: B\\nBrief: Brief for question {i}.\\n"
+                f"Fact 1: Fact one for question {i}.\\nFact 2: Fact two for question {i}."
+            )
+        page.locator("#bulk").fill("\\n\\n".join(bulk100))
+        page.locator("#import").click()
+        page.wait_for_selector("#review:not([hidden])")
+        review_text = page.locator("#review h3").inner_text()
+        check("100 questions detected: 100 valid" in review_text, "100 pasted questions parse without Subject")
+        check("Subject" not in review_text, "Subject is optional and does not trigger a warning/filter")
+        page.get_by_role("button", name="Generate All Pages (100)").click()
+        page.wait_for_function("document.querySelectorAll('#list li').length === 102")
+        check(page.locator("#count").inner_text().startswith("102 questions / pages"), "100 imported questions generate 100 separate pages")
+
         page.reload(wait_until="networkidle")
-        page.wait_for_function("document.querySelectorAll('#list li').length === 2")
+        page.wait_for_function("document.querySelectorAll('#list li').length === 102")
         check(page.locator("#count").inner_text().startswith("2 questions / pages"), "generated pages restore after reload from IndexedDB")
         check(not errors, f"no runtime errors through import, preview, formats and restore: {errors}")
         context.close()
