@@ -100,26 +100,34 @@ fit(x,S.youtube,lx,head*.73,(wide?W*.42:W-48),wide?25:30,'#e2e8f0');
 const tx=wide?W*.66:12,ty=wide?12:head+4,tw=wide?W*.33-24:W-24,th=wide?head-24:head*.72;
 rr(tx,ty,tw,th,24,'#facc15');fit(x,S.tagline||'आज का GK Quiz – 5 महत्वपूर्ण सवाल',tx+tw/2,ty+th/2,tw-32,wide?31:34,'#111827','center');
 const fy=H-foot-10;
-const socialH=wide?Math.max(112,foot*1.28):0;
+const socialH=wide?Math.max(164,foot*1.86):0;
 const socialY=fy-socialH-12;
 rr(10,fy,W-20,foot,24,S.footColor||'#080f36');
 const parts=[S.notes||'www.rojgardwaar.in',S.app||'Like | Share | Subscribe'].filter(Boolean);
 if(wide){
 fit(x,parts[0],34,fy+foot/2,W*.45,30*k,S.footText||'#fff');
 fit(x,parts[1],W-34,fy+foot/2,W*.42,30*k,S.footText||'#fff','right');
-const gap=18,cardW=(W-2*pad-gap)/2,cardH=socialH-8;
+const gap=18,cardW=(W-2*pad-gap)/2,cardH=socialH-4;
 const tx=pad,wx=pad+cardW+gap;
-rr(tx,socialY,cardW,cardH,24,'#07558c');
-rr(wx,socialY,cardW,cardH,24,'#087a35');
-fit(x,'✈',tx+52,socialY+cardH/2,64,46,'#fff','center');
-fit(x,'●',wx+52,socialY+cardH/2,64,46,'#fff','center');
+rr(tx,socialY,cardW,cardH,28,'#07558f');
+rr(wx,socialY,cardW,cardH,28,'#087a35');
+const iconR=Math.min(54,cardH*.36),cy=socialY+cardH/2;
+x.fillStyle='#12b9f4';x.beginPath();x.arc(tx+iconR+18,cy,iconR,0,Math.PI*2);x.fill();
+fit(x,'➤',tx+iconR+18,cy+2,iconR*1.35,iconR*1.05,'#fff','center');
+x.fillStyle='#19c967';x.beginPath();x.arc(wx+iconR+18,cy,iconR,0,Math.PI*2);x.fill();
+fit(x,'☎',wx+iconR+18,cy+2,iconR*1.25,iconR*.95,'#fff','center');
+const tgX=tx+iconR*2+52,waX=wx+iconR*2+52,txtW=cardW-(iconR*2+72);
+x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=4;
+x.beginPath();x.moveTo(tx+iconR*2+34,socialY+18);x.lineTo(tx+iconR*2+34,socialY+cardH-18);x.stroke();
+x.beginPath();x.moveTo(wx+iconR*2+34,socialY+18);x.lineTo(wx+iconR*2+34,socialY+cardH-18);x.stroke();
 const tgTitle=S.telegramTitle||'JOIN TELEGRAM',waTitle=S.whatsappTitle||'JOIN WHATSAPP CHANNEL';
-fit(x,tgTitle,tx+cardW*.54,socialY+cardH*.30,cardW*.78,27*k,'#ffdf38','center');
-fit(x,S.telegramName||'Telegram Channel',tx+cardW*.54,socialY+cardH*.57,cardW*.78,23*k,'#fff','center');
-fit(x,S.telegramDesc||'Daily GK • Government Jobs • Exam Updates',tx+cardW*.54,socialY+cardH*.82,cardW*.82,17*k,'#fff','center');
-fit(x,waTitle,wx+cardW*.54,socialY+cardH*.30,cardW*.78,27*k,'#ffdf38','center');
-fit(x,S.whatsappName||'WhatsApp Channel',wx+cardW*.54,socialY+cardH*.57,cardW*.78,23*k,'#fff','center');
-fit(x,S.whatsappDesc||'Daily Quiz • Job Alerts • Results',wx+cardW*.54,socialY+cardH*.82,cardW*.82,17*k,'#fff','center');
+const pill=(x0,y0,w,h,label,color)=>{rr(x0,y0,w,h,Math.min(22,h/2),'#fff');fit(x,label,x0+w/2,y0+h/2,w-18,Math.min(34, h*.68),color,'center')};
+fit(x,tgTitle,tgX+txtW*.37,socialY+cardH*.32,txtW*.72,Math.min(43,cardH*.29),'#ffdf24','center');
+pill(tgX+txtW*.73,socialY+cardH*.13,txtW*.27,cardH*.34,S.telegramName||'@RojgarDwaar','#0636c8');
+fit(x,S.telegramDesc||'Daily GK • Government Jobs • Exam Updates',tgX+txtW*.52,socialY+cardH*.77,txtW*.98,Math.min(31,cardH*.22),'#fff','center');
+fit(x,waTitle,waX+txtW*.38,socialY+cardH*.32,txtW*.76,Math.min(40,cardH*.28),'#ffdf24','center');
+pill(waX+txtW*.76,socialY+cardH*.13,txtW*.24,cardH*.34,S.whatsappName||'Rojgar Dwaar','#08702e');
+fit(x,S.whatsappDesc||'Daily Quiz • Job Alerts • Results',waX+txtW*.53,socialY+cardH*.77,txtW*.98,Math.min(31,cardH*.22),'#fff','center');
 }else{
 fit(x,parts.join('   •   '),W/2,fy+foot/2,W-60,26*k,S.footText||'#fff','center')
 }
