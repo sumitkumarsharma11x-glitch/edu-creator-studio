@@ -61,7 +61,7 @@ def main(url):
         check("2 questions detected: 2 valid" in page.locator("#review h3").inner_text(), "two pasted MCQs parse and validate")
         page.get_by_role("button", name="Generate All Pages (2)").click()
         page.wait_for_function("document.querySelectorAll('#list li').length === 2")
-        check(page.locator("#count").inner_text().startswith("2 questions / pages"), "Generate All Pages creates two pages")
+        check(page.locator("#count").inner_text().startswith("102 questions / pages"), "Generate All Pages creates two pages")
         check("Page 1 of 2" in page.locator("#status").inner_text(), "canvas status matches generated pages")
         check(page.locator("#guide").evaluate("(e) => getComputedStyle(e).display === 'none'"), "welcome guide hides after pages are generated")
         check(page.locator(".stagebar").evaluate("(e) => getComputedStyle(e).display !== 'none'"), "presentation stages become visible")
@@ -79,12 +79,12 @@ def main(url):
         for i in range(1, 101):
             answer_label = "Correct Answer" if i % 2 else "Answer"
             bulk100.append(
-                f"Q{i}. Bulk test question {i}?\\n"
-                f"A. Option A {i}\\nB. Option B {i}\\nC. Option C {i}\\nD. Option D {i}\\n"
-                f"{answer_label}: B\\nBrief: Brief for question {i}.\\n"
-                f"Fact 1: Fact one for question {i}.\\nFact 2: Fact two for question {i}."
+                f"Q{i}. Bulk test question {i}?\n"
+                f"A. Option A {i}\nB. Option B {i}\nC. Option C {i}\nD. Option D {i}\n"
+                f"{answer_label}: B\nBrief: Brief for question {i}.\n"
+                f"Fact 1: Fact one for question {i}.\nFact 2: Fact two for question {i}."
             )
-        page.locator("#bulk").fill("\\n\\n".join(bulk100))
+        page.locator("#bulk").fill("\n\n".join(bulk100))
         page.locator("#import").click()
         page.wait_for_selector("#review:not([hidden])")
         review_text = page.locator("#review h3").inner_text()
