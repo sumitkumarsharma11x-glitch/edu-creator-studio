@@ -30,7 +30,7 @@ body.timer-off #recordTimer{display:none!important}
 <script>
 const $=id=>document.getElementById(id),KEYS=['question','a','b','c','d','answer','brief','fact1','fact2'],MAX=100,TITLE={question:'Question',a:'Option A',b:'Option B',c:'Option C',d:'Option D',answer:'Correct answer (A-D)',brief:'Brief',fact1:'Fact 1',fact2:'Fact 2'},STORE='edu-studio';
 const blank=()=>Object.fromEntries(KEYS.map(k=>[k,'']));
-let S={pages:[],cur:0,format:'1920,1080',channel:'',tagline:'',headColor:'#ffee00',headText:'#000000',footColor:'#111111',footText:'#ffffff',qColor:'#a91519',panelColor:'#f8fafc',answerColor:'#07852f',factColor:'#d8ecff',explainColor:'#fff0bd',questionSize:60,optionSize:52,timerSeconds:15,endTitle:'Thanks for watching!',endMessage:'Like • Share • Subscribe',youtube:'',telegram:'',whatsapp:'',notes:'For Notes',app:'',watermark:'',wmOpacity:'12',bar:'100',logo:'',pending:[],assets:{}},stage=0,canSave=true;
+let S={pages:[],cur:0,format:'1920,1080',channel:'',tagline:'',headColor:'#ffee00',headText:'#000000',footColor:'#111111',footText:'#ffffff',qColor:'#a91519',panelColor:'#f8fafc',answerColor:'#07852f',factColor:'#d8ecff',explainColor:'#fff0bd',questionSize:60,optionSize:52,timerSeconds:15,endTitle:'Thanks for watching!',endMessage:'Like • Share • Subscribe',youtube:'',telegram:'',whatsapp:'',telegramName:'',telegramDesc:'Daily GK • Government Jobs • Exam Updates',telegramUrl:'',telegramTitle:'JOIN TELEGRAM',whatsappName:'',whatsappDesc:'Daily Quiz • Job Alerts • Results',whatsappUrl:'',whatsappTitle:'JOIN WHATSAPP CHANNEL',notes:'For Notes',app:'',watermark:'',wmOpacity:'12',bar:'100',logo:'',pending:[],assets:{}},stage=0,canSave=true;
 canSave=false;
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
 function problems(p){const m=KEYS.filter(k=>!p[k].trim());if(p.answer&&!/^[ABCD]$/.test(p.answer))m.push('valid answer');if(p.question&&S.pages.filter(x=>norm(x.question)===norm(p.question)).length>1)m.push('unique question');return m}
@@ -100,9 +100,18 @@ fit(x,S.youtube,lx,head*.73,(wide?W*.42:W-48),wide?25:30,'#e2e8f0');
 const tx=wide?W*.66:12,ty=wide?12:head+4,tw=wide?W*.33-24:W-24,th=wide?head-24:head*.72;
 rr(tx,ty,tw,th,24,'#facc15');fit(x,S.tagline||'आज का GK Quiz – 5 महत्वपूर्ण सवाल',tx+tw/2,ty+th/2,tw-32,wide?31:34,'#111827','center');
 const fy=H-foot-10;rr(10,fy,W-20,foot,24,S.footColor||'#080f36');
-const parts=[S.notes||'www.rojgardwaar.in',S.whatsapp&&'WhatsApp: '+S.whatsapp,S.app||'Like | Share | Subscribe'].filter(Boolean);
-if(wide){fit(x,parts[0],34,fy+foot/2,W*.29,34*k,S.footText||'#fff');if(parts[1])fit(x,parts[1],W*.49,fy+foot/2,W*.28,34*k,S.footText||'#fff','center');fit(x,parts[2],W-34,fy+foot/2,W*.27,34*k,S.footText||'#fff','right')}
-else{fit(x,parts.join('   •   '),W/2,fy+foot/2,W-60,32*k,S.footText||'#fff','center')}
+const parts=[S.notes||'www.rojgardwaar.in',S.app||'Like | Share | Subscribe'].filter(Boolean);
+if(wide){
+fit(x,parts[0],34,fy+foot*.32,W*.34,28*k,S.footText||'#fff');
+fit(x,parts[1],W-34,fy+foot*.32,W*.30,28*k,S.footText||'#fff','right');
+const tg=[S.telegramTitle||'JOIN TELEGRAM',S.telegramName].filter(Boolean).join(' • ');
+const wa=[S.whatsappTitle||'JOIN WHATSAPP CHANNEL',S.whatsappName].filter(Boolean).join(' • ');
+fit(x,tg,W*.30,fy+foot*.70,W*.34,22*k,'#67c9ff','center');
+fit(x,wa,W*.70,fy+foot*.70,W*.34,22*k,'#86efac','center');
+}else{
+const social=[S.telegramName&&'Telegram: '+S.telegramName,S.whatsappName&&'WhatsApp: '+S.whatsappName].filter(Boolean);
+fit(x,[...parts,...social].join('   •   '),W/2,fy+foot/2,W-60,26*k,S.footText||'#fff','center')
+}
 const sh=(p.subject||S.exam)?52:0,top=head+28+sh,room=fy-top-18;
 let bx=pad;if(p.subject)bx+=subBadge(x,bx,head+18,p.subject)+14;if(S.exam)examBadge(x,bx,head+18,S.exam,W-bx-24);
 const badgeY=head+sh+18;
@@ -196,8 +205,17 @@ $('file').onchange=async e=>{if(e.target.files[0])$('bulk').value=await e.target
 function down(name,body){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body]));a.download=name;a.click()}
 $('json').onclick=()=>down('questions.json',JSON.stringify(S.pages,null,2));
 $('csv').onclick=()=>down('questions.csv','\uFEFF'+[[...KEYS,'subject'],...S.pages.map(p=>[...KEYS.map(k=>p[k]),p.subject||''])].map(r=>r.map(v=>'"'+v.replace(/"/g,'""')+'"').join(',')).join('\n'));
-const BRAND={questionSize:'Question font size',optionSize:'Options font size',endTitle:'End screen title',endMessage:'End screen message',channel:'Channel name',youtube:'YouTube link',telegram:'Telegram link',tagline:'Headline / tagline',notes:'Footer label',whatsapp:'WhatsApp number',app:'Application name / footer text',watermark:'Watermark text',wmOpacity:'Watermark opacity',bar:'Header and footer size',headColor:'Header colour',headText:'Header text colour',footColor:'Footer colour',footText:'Footer text colour',qColor:'Question colour',panelColor:'Panel colour',answerColor:'Correct answer colour',factColor:'Facts panel colour',explainColor:'Explanation panel colour'};
+const BRAND={questionSize:'Question font size',optionSize:'Options font size',endTitle:'End screen title',endMessage:'End screen message',channel:'Channel name',youtube:'YouTube link',tagline:'Headline / tagline',notes:'Footer label',app:'Application name / footer text',watermark:'Watermark text',wmOpacity:'Watermark opacity',bar:'Header and footer size',headColor:'Header colour',headText:'Header text colour',footColor:'Footer colour',footText:'Footer text colour',qColor:'Question colour',panelColor:'Panel colour',answerColor:'Correct answer colour',factColor:'Facts panel colour',explainColor:'Explanation panel colour'};
 for(const[k,name]of Object.entries(BRAND)){const l=document.createElement('label'),n=document.createElement('input');n.id=k;n.type=/Color|Text$/.test(k)&&!['endTitle','endMessage'].includes(k)?'color':['questionSize','optionSize'].includes(k)?'number':k==='wmOpacity'||k==='bar'?'range':'text';if(n.type==='range'){n.min=k==='bar'?70:3;n.max=k==='bar'?130:40}l.append(name,n);$('brand').append(l)}
+function socialDropdown(id,title,fields){
+const details=document.createElement('details');details.open=false;details.style.cssText='margin:8px 0;padding:9px;border:1px solid #30425b;border-radius:9px;background:#101d30';
+const summary=document.createElement('summary');summary.textContent=title;summary.style.cssText='font-weight:700;cursor:pointer;padding:5px;color:#fff';details.append(summary);
+for(const [key,label] of fields){const l=document.createElement('label'),n=document.createElement('input');n.type='text';n.id=key;n.placeholder=label;n.value=S[key]||'';n.autocomplete='off';n.oninput=()=>{S[key]=n.value;save();draw()};l.append(label,n);details.append(l)}
+$('brand').append(details)}
+socialDropdown('telegram','', [['telegramTitle','Heading'],['telegramName','Channel Name'],['telegramDesc','Description'],['telegramUrl','Channel URL']]);
+socialDropdown('whatsapp','', [['whatsappTitle','Heading'],['whatsappName','Channel Name'],['whatsappDesc','Description'],['whatsappUrl','Channel URL']]);
+$('brand').querySelectorAll('details')[0].querySelector('summary').textContent='✈️ Telegram Customization';
+$('brand').querySelectorAll('details')[1].querySelector('summary').textContent='🟢 WhatsApp Customization';
 for(const k of['format',...Object.keys(BRAND),'timerSeconds']){$(k).value=S[k]??(k==='timerSeconds'?15:'');$(k).oninput=()=>{S[k]=['questionSize','optionSize','timerSeconds'].includes(k)?+$(k).value:$(k).value;save();draw()}}
 $('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL();save();loadLogo();URL.revokeObjectURL(im.src)};im.onerror=()=>alert('This file is not a readable image.');im.src=URL.createObjectURL(f);e.target.value=''};
 $('noLogo').onclick=()=>{S.logo='';save();loadLogo();draw()};
