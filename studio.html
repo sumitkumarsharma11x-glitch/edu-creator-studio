@@ -152,13 +152,13 @@ const showBrief=st>1&&!!p.brief,showFacts=st>2&&!!(p.fact1||p.fact2);
 const factCount=showFacts?['fact1','fact2'].filter(k=>p[k]).length:0;
 // Fit all quiz blocks into the region above social cards; avoid fixed minimums that cause overlap.
 const qRatio=wide?.15:(H>W?.17:.16),briefRatio=wide?.085:(H>W?.10:.09),factRatio=wide?.072:(H>W?.075:.07);
-const qH=Math.max(48,Math.min(wide?104:180,contentH*qRatio));
-const briefH=showBrief?Math.max(30,Math.min(wide?62:100,contentH*briefRatio)):0;
-const factH=factCount?Math.max(28,Math.min(wide?54:82,contentH*factRatio)):0;
+const qH=wide?Math.max(58,Math.min(104,contentH*(showFacts?.145:.17))):Math.max(48,Math.min(180,contentH*qRatio));
+const briefH=showBrief?(wide?Math.max(42,Math.min(62,contentH*.095)):Math.max(30,Math.min(100,contentH*briefRatio))):0;
+const factH=factCount?(wide?Math.max(36,Math.min(54,contentH*.082)):Math.max(28,Math.min(82,contentH*factRatio))):0;
 const fixed=qH+(showBrief?briefH+gap:0)+(factCount?factCount*(factH+gap):0);
-const optH=Math.max(24,Math.min(wide?68:118,(contentH-fixed-5*gap)/4));
+const optH=wide?Math.max(38,Math.min(68,(contentH-fixed-3*gap)/4)):Math.max(24,Math.min(118,(contentH-fixed-5*gap)/4));
 const groupH=fixed+4*optH+5*gap;
-const qY=contentTop+Math.max(0,(contentH-groupH)/2);
+const qY=wide?contentTop:contentTop+Math.max(0,(contentH-groupH)/2);
 const qText='Q'+(i+1)+') '+p.question;
 rr(pad,qY,leftW,qH,22,'#fff0f1');fit(x,qText,pad+22,qY+qH/2,leftW-44,Math.min(+S.questionSize||58,wide?56:62),S.qColor||'#a91519');
 const optTop=qY+qH+gap;
@@ -434,7 +434,7 @@ function SUBJ(){
  category.onchange=()=>{p.subject='';custom.value='';search.value='';render();save();draw()};
  sub.onchange=()=>{if(sub.value){p.subject=sub.value;custom.value='';save();draw()}};
  search.oninput=render;custom.oninput=()=>{p.subject=custom.value;save();draw()};
- categoryLabel.append(category);subLabel.append(sub);wrap.append(title,categoryLabel,category,subLabel,sub,search,custom);$('form').prepend(wrap)};
+ categoryLabel.append(category);subLabel.append(sub);wrap.append(title,categoryLabel,subLabel,search,custom);$('form').prepend(wrap)};
 }
 
 const LABELS={en:{q:'QUESTION',ans:'ANSWER',brief:'BRIEF',facts:'FACTS',briefx:'BRIEF EXPLANATION',dyk:'DID YOU KNOW?',fact:'FACT',time:'TIME LEFT',sub:'SUBSCRIBE'},
