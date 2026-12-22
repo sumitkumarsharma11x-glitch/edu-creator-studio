@@ -91,7 +91,7 @@ fit(x,S.youtube,lx,wide?head*.73:head*.77,(wide?W*.42:W-48),wide?25:26,'#e2e8f0'
 const tx=wide?W*.66:12,ty=wide?12:head+4,tw=wide?W*.33-24:W-24,th=wide?head-24:head*.72;
 rr(tx,ty,tw,th,24,'#facc15');fit(x,S.tagline||'आज का GK Quiz – 5 महत्वपूर्ण सवाल',tx+tw/2,ty+th/2,tw-32,wide?31:34,'#111827','center');
 const fy=H-foot-10;
-const socialH=wide?Math.max(164,foot*1.86):0;
+const socialH=wide?Math.max(164,foot*1.86):Math.max(260,foot*1.86);
 const socialY=fy-socialH-12;
 rr(10,fy,W-20,foot,24,S.footColor||'#080f36');
 const parts=[S.notes||'www.rojgardwaar.in',S.app||'Like | Share | Subscribe'].filter(Boolean);
@@ -120,6 +120,22 @@ fit(x,waTitle,waX+txtW*.38,socialY+cardH*.32,txtW*.76,Math.min(40,cardH*.28),'#f
 pill(waX+txtW*.76,socialY+cardH*.13,txtW*.24,cardH*.34,S.whatsappName||'Rojgar Dwaar','#08702e');
 fit(x,S.whatsappDesc||'Daily Quiz • Job Alerts • Results',waX+txtW*.53,socialY+cardH*.77,txtW*.98,Math.min(31,cardH*.22),'#fff','center');
 }else{
+const cardX=pad,cardW=W-2*pad,cardH=(socialH-12)/2;
+const tgY=socialY,waY=socialY+cardH+12;
+rr(cardX,tgY,cardW,cardH,22,'#07558f');
+rr(cardX,waY,cardW,cardH,22,'#087a35');
+const iconR=Math.min(34,cardH*.28),iconX=cardX+iconR+18;
+x.fillStyle='#12b9f4';x.beginPath();x.arc(iconX,tgY+cardH/2,iconR,0,Math.PI*2);x.fill();
+fit(x,'➤',iconX,tgY+cardH/2+1,iconR*1.3,iconR*.9,'#fff','center');
+x.fillStyle='#19c967';x.beginPath();x.arc(iconX,waY+cardH/2,iconR,0,Math.PI*2);x.fill();
+fit(x,'☎',iconX,waY+cardH/2+1,iconR*1.2,iconR*.85,'#fff','center');
+const textX=cardX+iconR*2+42,textW=cardW-(iconR*2+58);
+fit(x,S.telegramTitle||'JOIN TELEGRAM',textX,tgY+cardH*.28,textW*.56,Math.min(32,cardH*.25),'#ffdf24');
+fit(x,S.telegramName||'@RojgarDwaar',textX+textW*.58,tgY+cardH*.28,textW*.42,Math.min(27,cardH*.22),'#fff','center');
+fit(x,S.telegramDesc||'Daily GK • Government Jobs • Exam Updates',textX,tgY+cardH*.70,textW,Math.min(23,cardH*.18),'#fff');
+fit(x,S.whatsappTitle||'JOIN WHATSAPP CHANNEL',textX,waY+cardH*.28,textW*.58,Math.min(30,cardH*.24),'#ffdf24');
+fit(x,S.whatsappName||'Rojgar Dwaar',textX+textW*.60,waY+cardH*.28,textW*.40,Math.min(26,cardH*.21),'#fff','center');
+fit(x,S.whatsappDesc||'Daily Quiz • Job Alerts • Results',textX,waY+cardH*.70,textW,Math.min(23,cardH*.18),'#fff');
 fit(x,parts.join('   •   '),W/2,fy+foot/2,W-60,26*k,S.footText||'#fff','center')
 }
 const sh=(p.subject||S.exam)?52:0,top=head+28+sh,room=socialY-top-18;
@@ -130,7 +146,7 @@ const names=[LB('q'),LB('ans'),LB('brief'),LB('facts')],label=LB('q')+' '+(i+1)+
 rr(W-420,badgeY+4,390,44,18,'#172554');fit(x,label,W-225,badgeY+26,360,22,'#fff','center');
 x.fillStyle='#cbd5e1';x.fillRect(pad,badgeY+8,W-2*pad,6);x.fillStyle='#2563eb';x.fillRect(pad,badgeY+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),6);
 }
-const contentTop=top+54,contentBottom=(wide?socialY:fy)-16,contentH=Math.max(240,contentBottom-contentTop);
+const contentTop=top+54,contentBottom=socialY-16,contentH=Math.max(240,contentBottom-contentTop);
 const leftW=W-pad*2,gap=wide?8:16;
 const showBrief=st>1&&!!p.brief,showFacts=st>2&&!!(p.fact1||p.fact2);
 const qH=wide?Math.max(58,Math.min(104,contentH*(showFacts?.145:.17))):Math.max(170,Math.min(230,contentH*.16));
