@@ -54,6 +54,8 @@ def main(url):
         check(not errors, f"startup has no JavaScript errors: {errors}")
         check(page.locator("#cv").count() == 1, "current canvas exists")
         check(page.locator("#format option").count() == 3, "16:9, 9:16 and 1:1 formats exist")
+        check(page.locator("#questionSize").count() == 1 and page.locator("#optionSize").count() == 1, "question and option font controls are restored")
+        check(page.locator("#endTitle").count() == 1 and page.locator("#endMessage").count() == 1, "end-screen controls are restored")
 
         page.locator("#bulk").fill(SAMPLE)
         page.locator("#import").click()
@@ -65,6 +67,8 @@ def main(url):
         check("Page 1 of 2" in page.locator("#status").inner_text(), "canvas status matches generated pages")
         check(page.locator("#guide").evaluate("(e) => getComputedStyle(e).display === 'none'"), "welcome guide hides after pages are generated")
         check(page.locator(".stagebar").evaluate("(e) => getComputedStyle(e).display !== 'none'"), "presentation stages become visible")
+        check(page.locator("#categorySelect").count() == 1 and page.locator("#subjectSelect").count() == 1, "Category and Sub Category controls are both visible")
+        check(page.locator("#undo").count() == 1 and page.locator("#redo").count() == 1, "undo and redo controls remain available")
 
         for fmt, size in FORMATS.items():
             page.select_option("#format", fmt)
@@ -72,6 +76,14 @@ def main(url):
                 page.locator(".stagebar button").nth(stage).click()
                 dimensions = page.locator("#cv").evaluate("(c) => [c.width, c.height]")
                 check(tuple(dimensions) == size, f"{fmt} stage {stage + 1} canvas dimensions {dimensions}")
+                layout = page.locator("#cv").evaluate("(c) => JSON.parse(c.dataset.layout || '{}')")
+                check(layout.get("socialCards") == 2, f"{fmt} renders both Telegram and WhatsApp social cards")
+                check(layout.get("quizBottom", 99999) <= layout.get("socialTop", -1), f"{fmt} quiz content does not overlap social cards")
+                check(layout.get("socialBottom") == layout.get("footerTop"), f"{fmt} social cards have separate space above footer")
+                if fmt == "1080,1920":
+                    check(layout.get("socialOrientation") == "vertical", "9:16 social cards use portrait stacked layout")
+                if fmt == "1920,1080":
+                    check(layout.get("socialOrientation") == "horizontal", "16:9 social cards retain horizontal layout")
                 check(page.locator("#cv").evaluate("(c) => c.toDataURL('image/png').startsWith('data:image/png;base64,')"), f"{fmt} stage {stage + 1} exports PNG data")
 
         # Bulk stress test: 100 questions, no Subject field, mixed Answer labels.
