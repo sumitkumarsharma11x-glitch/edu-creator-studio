@@ -169,7 +169,7 @@ if(showFacts){for(let n=1;n<=2;n++){const t=p['fact'+n];if(!t)continue;rr(pad,ex
 x.save();x.globalAlpha=+S.wmOpacity/100;fit(x,S.watermark,W/2,H*.70,W*.8,76,'#64748b','center');x.restore();
 paint(x,W,H,p,cv===$('cv'));
 const used=[[pad,qY,leftW,qH]];for(let n=0;n<4;n++)used.push([pad,optTop+n*(optH+gap),leftW,optH]);
-const over=covers(p,W,H,used,[[0,0,W,head],[10,fy,W-20,foot]]);cv.dataset.over=over;
+const over=covers(p,W,H,used,[[0,0,W,head],[10,fy,W-20,foot]]);cv.dataset.over=over;cv.dataset.layout=JSON.stringify({quizTop:qY,quizBottom:extraY,socialTop:socialY,socialBottom:fy,footerTop:fy,footerBottom:H,socialCards:2,socialOrientation:wide?'horizontal':'vertical'});
 if(cv===$('cv'))$('status').textContent='Page '+(i+1)+', stage '+(st+1)+' of 4'+(over?'. Warning: '+over+' object(s) cover quiz content.':'')+(canSave?'':' Autosave off.');
 return 1;
 }
