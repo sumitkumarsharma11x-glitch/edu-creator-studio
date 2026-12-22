@@ -130,7 +130,7 @@ const names=[LB('q'),LB('ans'),LB('brief'),LB('facts')],label=LB('q')+' '+(i+1)+
 rr(W-420,badgeY+4,390,44,18,'#172554');fit(x,label,W-225,badgeY+26,360,22,'#fff','center');
 x.fillStyle='#cbd5e1';x.fillRect(pad,badgeY+8,W-2*pad,6);x.fillStyle='#2563eb';x.fillRect(pad,badgeY+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),6);
 }
-const contentTop=top+54,contentBottom=socialY-18,contentH=Math.max(120,contentBottom-contentTop);
+const contentTop=top+54,contentBottom=wide?socialY-16:socialY-18,contentH=Math.max(120,contentBottom-contentTop);
 const leftW=W-pad*2,gap=wide?8:(H>W?14:10);
 const showBrief=st>1&&!!p.brief,showFacts=st>2&&!!(p.fact1||p.fact2);
 const factCount=showFacts?['fact1','fact2'].filter(k=>p[k]).length:0;
@@ -140,7 +140,8 @@ const qH=wide?Math.max(58,Math.min(104,contentH*(showFacts?.145:.17))):Math.max(
 const briefH=showBrief?(wide?Math.max(42,Math.min(62,contentH*.095)):Math.max(30,Math.min(100,contentH*briefRatio))):0;
 const factH=factCount?(wide?Math.max(36,Math.min(54,contentH*.082)):Math.max(28,Math.min(82,contentH*factRatio))):0;
 const fixed=qH+(showBrief?briefH+gap:0)+(factCount?factCount*(factH+gap):0);
-const optH=wide?Math.max(38,Math.min(68,(contentH-fixed-3*gap)/4)):Math.max(24,Math.min(118,(contentH-fixed-5*gap)/4));
+const reserved=qH+gap+(showBrief?briefH+gap:0)+(factCount?factCount*(factH+gap):0);
+const optH=wide?Math.max(38,Math.min(68,(contentH-reserved-3*gap)/4)):Math.max(24,Math.min(118,(contentH-fixed-5*gap)/4));
 const groupH=fixed+4*optH+5*gap;
 const qY=wide?contentTop:contentTop+Math.max(0,(contentH-groupH)/2);
 const qText='Q'+(i+1)+') '+p.question;
