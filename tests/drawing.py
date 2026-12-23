@@ -43,7 +43,7 @@ with sync_playwright() as p:
         check(n()==48,f'{name}: new drawing clears redo')
         g.evaluate("go(1)");check(n()==0,f'{name}: question 2 starts blank')
         press('#recordDrawToggle');drag(r[0]+30,r[1]+r[3]*.4,r[0]+90,r[1]+r[3]*.6);g.evaluate("go(0)");check(n()==48,f'{name}: question 1 restored')
-        objs=g.evaluate("JSON.stringify(S.pages[0].objects||[])");press('#recordDrawToggle');press('#annClear');press('#annClear')
+        objs=g.evaluate("JSON.stringify(S.pages[0].objects||[])");press('#recordDrawToggle');press('#annClear');press('#annClearConfirm')
         check(n()==0 and not dialogs and g.evaluate("document.body.classList.contains('recording')"),f'{name}: clear all stays in Present mode')
         check(objs==g.evaluate("JSON.stringify(S.pages[0].objects||[])") and g.evaluate("S.pages[1].ann.length")==1,f'{name}: clear only current annotations')
         press('#recordDrawToggle');op=lambda:g.evaluate("document.body.classList.contains('ann-open')");start=op()
