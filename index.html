@@ -70,7 +70,7 @@ function annPoint(e){const r=annCanvas.getBoundingClientRect(),c=v=>Math.max(0,M
 function annFinish(keep=true){const d=annDraft;if(!d)return;annDraft=null;if(keep&&d.item.points.length>1){(d.page.ann||(d.page.ann=[])).push(d.item);annRedo.set(d.page,[]);save()}try{if(annCanvas.hasPointerCapture(d.id))annCanvas.releasePointerCapture(d.id)}catch(e){}annSchedule()}
 function annHistoryUndo(){annFinish();const p=annPage();if(!p?.ann?.length)return;annRedoList(p).push(p.ann.pop());save();annSync()}
 function annHistoryRedo(){annFinish();const p=annPage(),a=p&&annRedoList(p).pop();if(!a)return;(p.ann||(p.ann=[])).push(a);save();annSync()}
-function annClearPage(){annFinish();const p=annPage();if(!p?.ann?.length||!sure($('annClear')))return;p.ann=[];annRedo.set(p,[]);save();annSync()}
+function annClearPage(){annFinish();const p=annPage();if(!p?.ann?.length||!window.confirm('Clear drawings?'))return;p.ann=[];annRedo.set(p,[]);save();annSync()}
 function annComposite(target,page){annPaint(target.getContext('2d'),target.width,target.height,S.pages[page]?.ann||[])}
 /* Keep the floating button on screen and off the Next button. */
 function annPlaceFab(x,y){const f=$('recordDrawToggle'),w=f.offsetWidth,h=f.offsetHeight;if(!w)return;const cx=v=>Math.max(6,Math.min(innerWidth-w-6,v)),cy=v=>Math.max(6,Math.min(innerHeight-h-6,v));x=cx(x);y=cy(y);const n=$('recordNext').getBoundingClientRect();if(n.width&&x<n.right+8&&x+w>n.left-8&&y<n.bottom+8&&y+h>n.top-8){if(n.left-w-8>=6)x=n.left-w-8;else y=cy(n.top-h-8)}Object.assign(f.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'})}
