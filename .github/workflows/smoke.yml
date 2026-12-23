@@ -17,3 +17,4 @@ jobs:
       - run: pip install playwright==1.63.0 pillow
       - run: python -m playwright install --with-deps chromium
       - run: python tests/smoke.py
+      - run: python tests/drawing.py
