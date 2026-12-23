@@ -14,7 +14,7 @@ Subject: Maths (optional)
 
 (or paste JSON / CSV)"></textarea><button id="import">Preview questions</button> <button id="pend"></button> <input type="file" id="file" accept=".json,.csv,.txt"> <button id="saveProject">Export project</button> <label>Import project <input type="file" id="openProject" accept=".json"></label> <button id="json">Export JSON</button> <button id="csv">Export CSV</button>
 </main>
-<aside><div id="form"></div><h3>Header, footer and watermark</h3><div id="brand"></div><h3>Presentation Settings</h3><label>Question timer <select id="timerSeconds"><option value="0">Off</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></label><label>Question font size <input id="questionSize" type="number" min="24" max="120"></label><label>Options font size <input id="optionSize" type="number" min="20" max="100"></label><label>End screen title <input id="endTitle"></label><label>End screen message <input id="endMessage"></label><div id="fx"></div>Logo<input type="file" id="logo" accept="image/*"><button id="noLogo">Remove logo</button></aside>
+<aside><div id="form"></div><h3>Header, footer and watermark</h3><div id="brand"></div><label>Header font size % <input type="number" id="headFont" min="70" max="130" step="5"></label><label>Footer font size % <input type="number" id="footFont" min="70" max="130" step="5"></label><h3>Presentation Settings</h3><label>Question timer <select id="timerSeconds"><option value="0">Off</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></label><div id="fx"></div>Logo<input type="file" id="logo" accept="image/*"><button id="noLogo">Remove logo</button></aside>
 <div id="grid" hidden=""></div><div id="projects" hidden=""></div><div id="review" hidden=""></div>
 <button id="recordNext" type="button">Next Stage →</button><div id="recordTimer"><span id="timerReadout">00:15</span><button id="timerStart" type="button">START</button><button id="timerPause" type="button">PAUSE</button><button id="timerReset" type="button">RESET</button></div>
 <script>
@@ -37,7 +37,8 @@ let sel=null,shown=null,last='',drag=null;const undoS=[],redoS=[],cache={};
 const objs=()=>S.pages[S.cur].objects||[],presenting=()=>document.fullscreenElement||$('wrap').classList.contains('present');
 function img(id){let i=cache[id];if(!i){i=cache[id]=new Image();i.onload=()=>draw();i.src=S.assets[id]||''}return i}
 const ready=()=>Promise.all(Object.keys(S.assets).map(id=>img(id).decode().catch(()=>{})));
-function paint(x,W,H,p,main){const u=Math.min(W,H)/1080;for(const o of p.objects||[]){const X=o.x*W,Y=o.y*H,w=o.w*W,h=o.h*H;x.save();x.strokeStyle=o.color;x.lineWidth=o.line*u;
+const isBorder=o=>o.type==='rect'&&!o.filled&&o.w>=.95&&o.h>=.95;
+function paint(x,W,H,p,main){const u=Math.min(W,H)/1080;for(const o of p.objects||[]){if(isBorder(o)){const g=o.line*u/2;o.x=g/W;o.y=g/H;o.w=1-2*o.x;o.h=1-2*o.y}const X=o.x*W,Y=o.y*H,w=o.w*W,h=o.h*H;x.save();x.strokeStyle=o.color;x.lineWidth=o.line*u;
 if(o.type==='image'){const i=img(o.asset);if(i.complete&&i.naturalWidth){const c=k=>(o['crop'+k]||0)/100,sw=i.naturalWidth*(1-c('L')-c('R')),sh=i.naturalHeight*(1-c('T')-c('B')),r=Math.min(w/sw,h/sh);x.drawImage(i,i.naturalWidth*c('L'),i.naturalHeight*c('T'),sw,sh,X,Y,sw*r,sh*r)}}
 else if(o.type==='text'){let z=o.size*u,lines;const font=()=>x.font=(o.italic?'italic ':'')+(o.bold?'700 ':'400 ')+z+'px "'+o.font+'",sans-serif';for(;;){font();lines=wrap(x,o.text,w);if(lines.length*z*1.25<=h||z<4)break;z*=.95}x.fillStyle=o.color;x.textAlign=o.align;const tx=o.align==='center'?X+w/2:o.align==='right'?X+w:X;lines.forEach((l,n)=>{x.fillText(l,tx,Y+n*z*1.25);if(o.underline){const m=x.measureText(l).width;x.fillRect(o.align==='center'?tx-m/2:o.align==='right'?tx-m:tx,Y+n*z*1.25+z*1.05,m,Math.max(2,z/15))}})}
 else{x.beginPath();if(o.type==='line'){x.moveTo(X,Y);x.lineTo(X+w,Y+h)}else if(o.type==='ellipse')x.ellipse(X+w/2,Y+h/2,w/2,h/2,0,0,7);else x.rect(X,Y,w,h);if(o.filled&&o.type!=='line'){x.fillStyle=o.fill;x.fill()}if(o.line>0)x.stroke()}
@@ -60,15 +61,16 @@ const copy=()=>{if(sel)clip=structuredClone(sel)};
 function paste(src=clip){if(!src)return;const{gid,...o}=structuredClone(src);add(o.type,{...o,locked:false,x:Math.min(1-o.w,o.x+.02),y:Math.min(1-o.h,o.y+.02)})}
 const FIELDS=['text','font','size','color','align','bold','italic','underline','locked','cropL','cropT','cropR','cropB','filled','fill','line'];
 function sync(){shown=sel;$('props').hidden=!sel;if(sel)for(const k of FIELDS){const i=$('o_'+k);i.type==='checkbox'?i.checked=!!sel[k]:i.value=sel[k]??0}}
-function initBoard(){const W=$('wb');W.innerHTML='<button data-add="text">Text box</button> <button data-add="rect">Rectangle</button> <button data-add="ellipse">Ellipse</button> <button data-add="line">Line</button> <button data-add="border">Page border</button> <label>Image <input type="file" id="addImg" accept="image/*"></label> <button id="undo">Undo</button> <button id="redo">Redo</button> <button id="pasteObj">Paste</button> <label><input type="checkbox" id="allPages"> Apply to all pages</label><div id="props" hidden><textarea id="o_text" rows="2"></textarea>Font <select id="o_font"><option>Calibri<option>Arial<option>Georgia<option>Times New Roman<option>Courier New<option>Noto Sans Devanagari<option>Noto Sans Bengali</select> Size <input type="number" id="o_size" min="8" max="300"> Colour <input type="color" id="o_color"> Align <select id="o_align"><option>left<option>center<option>right</select> <label><input type="checkbox" id="o_bold">Bold</label> <label><input type="checkbox" id="o_italic">Italic</label> <label><input type="checkbox" id="o_filled">Fill</label> <input type="color" id="o_fill"> Line width <input type="number" id="o_line" min="0" max="60"> <button id="toAll">Copy to all pages</button> <button id="delObj">Delete object</button> <button id="fwd">Bring forward</button> <button id="back">Send backward</button> <button id="dupObj">Duplicate object</button> <button id="copyObj">Copy</button> <label><input type="checkbox" id="o_underline">Underline</label> <label><input type="checkbox" id="o_locked">Lock</label><br>Image crop % left <input type="number" id="o_cropL"> top <input type="number" id="o_cropT"> right <input type="number" id="o_cropR"> bottom <input type="number" id="o_cropB"></div>';
-W.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>b.dataset.add==='border'?add('rect',{x:.01,y:.01,w:.98,h:.98,color:'#c00000',line:10}):add(b.dataset.add));
+function initBoard(){const W=$('wb');W.innerHTML='<button data-add="text">Text box</button> <button data-add="rect">Rectangle</button> <button data-add="ellipse">Ellipse</button> <button data-add="line">Line</button> <button data-add="border">Page border</button><button type="button" id="resetPage">Reset page</button> <label>Image <input type="file" id="addImg" accept="image/*"></label> <button id="undo">Undo</button> <button id="redo">Redo</button> <button id="pasteObj">Paste</button> <label><input type="checkbox" id="allPages"> Apply to all pages</label><div id="props" hidden><textarea id="o_text" rows="2"></textarea>Font <select id="o_font"><option>Calibri<option>Arial<option>Georgia<option>Times New Roman<option>Courier New<option>Noto Sans Devanagari<option>Noto Sans Bengali</select> Size <input type="number" id="o_size" min="8" max="300"> Colour <input type="color" id="o_color"> Align <select id="o_align"><option>left<option>center<option>right</select> <label><input type="checkbox" id="o_bold">Bold</label> <label><input type="checkbox" id="o_italic">Italic</label> <label><input type="checkbox" id="o_filled">Fill</label> <input type="color" id="o_fill"> Line width <input type="number" id="o_line" min="0" max="60"> <button id="toAll">Copy to all pages</button> <button id="delObj">Delete object</button> <button id="fwd">Bring forward</button> <button id="back">Send backward</button> <button id="dupObj">Duplicate object</button> <button id="copyObj">Copy</button> <label><input type="checkbox" id="o_underline">Underline</label> <label><input type="checkbox" id="o_locked">Lock</label><br>Image crop % left <input type="number" id="o_cropL"> top <input type="number" id="o_cropT"> right <input type="number" id="o_cropR"> bottom <input type="number" id="o_cropB"></div>';
+W.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>b.dataset.add==='border'?((S.pages[S.cur]?.objects||[]).some(isBorder)?(()=>{const ps=$('allPages').checked?S.pages:[S.pages[S.cur]];commit(ps);for(const p of ps)p.objects=(p.objects||[]).filter(o=>!isBorder(o));sel=null;save();draw()})():add('rect',{x:.01,y:.01,w:.98,h:.98,color:'#c00000',line:10})):add(b.dataset.add));
 for(const k of FIELDS){const i=$('o_'+k);i.oninput=()=>change(k,i.type==='checkbox'?i.checked:i.type==='number'?Math.min(k.startsWith('crop')?45:300,Math.max(0,+i.value)):i.value);i.onchange=()=>last=''}
+$('resetPage').onclick=()=>{const pages=$('allPages').checked?S.pages:S.pages.slice(S.cur,S.cur+1);if(!pages.length||!sure($('resetPage')))return;commit(pages);for(const p of pages)p.objects=[];sel=null;save();draw()};
 $('undo').onclick=()=>travel(undoS,redoS);$('redo').onclick=()=>travel(redoS,undoS);$('delObj').onclick=removeSel;$('fwd').onclick=()=>order(1);$('back').onclick=()=>order(-1);$('copyObj').onclick=copy;$('pasteObj').onclick=()=>paste();$('dupObj').onclick=()=>paste(sel);
 $('toAll').onclick=()=>{if(!sel)return;commit(S.pages);for(const p of S.pages)if(!(p.objects||[]).some(q=>q.gid===sel.gid))p.objects=[...(p.objects||[]),{...sel}];save()};
 $('addImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,1000/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const id='img'+Date.now();S.assets[id]=c.toDataURL('image/webp',.85);URL.revokeObjectURL(im.src);add('image',{asset:id,h:.3})};im.onerror=()=>alert('This file is not a readable image.');im.src=URL.createObjectURL(f)};
 const cv=$('cv'),at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};cv.style.touchAction='none';
 cv.onpointerdown=e=>{if(presenting())return;const[a,b]=at(e),t=.025,near=(o)=>a>=o.x-t&&a<=o.x+o.w+t&&b>=o.y-t&&b<=o.y+o.h+t;const corner=sel&&Math.abs(a-sel.x-sel.w)<t&&Math.abs(b-sel.y-sel.h)<t;if(!corner)sel=[...objs()].reverse().find(o=>near(o)&&!(o.type==='rect'&&!o.filled&&a>o.x+t&&a<o.x+o.w-t&&b>o.y+t&&b<o.y+o.h-t))||null;last='';document.activeElement.blur();if(sel&&!sel.locked){drag={a,b,o:{...sel},corner,moved:false};cv.setPointerCapture(e.pointerId)}draw()};
-cv.onpointermove=e=>{if(!drag||!sel)return;const[a,b]=at(e),dx=a-drag.a,dy=b-drag.b,o=drag.o,cl=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));if(!drag.moved){if(Math.hypot(dx,dy)<.005)return;drag.pages=linked(sel);commit(drag.pages);drag.moved=true}
+cv.onpointermove=e=>{if(!drag||!sel)return;const[a,b]=at(e),dx=a-drag.a,dy=b-drag.b,o=drag.o,cl=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));if(!drag.moved){if(Math.hypot(dx,dy)<.005)return;drag.pages=linked(sel);commit(drag.pages);drag.moved=true;if(sel.type==='image')for(const p of drag.pages)for(const q of matches(p,sel))q.free=true}
 const next=drag.corner?{w:cl(o.w+dx,sel.type==='line'?0:.03,1-o.x),h:cl(o.h+dy,sel.type==='line'?0:.03,1-o.y)}:{x:cl(o.x+dx,0,1-o.w),y:cl(o.y+dy,0,1-o.h)};const target=sel;for(const p of drag.pages)for(const q of matches(p,target))Object.assign(q,next);draw()};
 cv.onpointerup=cv.onpointercancel=()=>{if(drag?.moved)save();drag=null}}
 function fit(x,t,px,py,w,size,color,align='left'){if(!t)return;x.font='700 '+size+'px Calibri,Carlito,system-ui,sans-serif';const m=x.measureText(t).width;if(m>w)x.font='700 '+size*w/m+'px Calibri,Carlito,system-ui,sans-serif';x.fillStyle=color;x.textAlign=align;x.textBaseline='middle';x.fillText(t,px,py);x.textAlign='left';x.textBaseline='top'}
@@ -81,23 +83,25 @@ const rr=(a,b,w,h,r,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(a,b,w,h,r);x.fi
 const grad=(a,b,w,h,c1,c2,vertical=false)=>{const g=x.createLinearGradient(a,b,vertical?a:b,vertical?b+h:a+w);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(a,b,w,h)};
 x.fillStyle=S.panelColor||'#f8fafc';x.fillRect(0,0,W,H);
 if(!p){if(cv===$('cv'))$('status').textContent='No pages yet — import questions above to generate pages.';return 0}
-const hr=(wide?116:180)*k,head=hr,fr=(wide?88:150)*k,foot=fr;
+const hs=Math.min(1.3,Math.max(.7,(+S.headFont||100)/100)),fs=Math.min(1.3,Math.max(.7,(+S.footFont||100)/100));const hr=(H>W?180:116)*k,head=hr,fr=(H>W?150:88)*k,foot=fr;
 grad(0,0,W,head,'#080f36','#65118b');rr(14,12,wide?300:W-28,head-24,24,'#e11d48');
-fit(x,LB('sub'),wide?164:W/2,head/2,wide?260:W-80,wide?34:42,'#fff','center');
+if(wide)fit(x,'SUBSCRIBE',164,head/2,260,34,'#fff','center');
 let lx=wide?340:24;
 if(logo.complete&&logo.naturalWidth){const r=Math.min((wide?90:120)/logo.naturalWidth,(head-24)/logo.naturalHeight);x.drawImage(logo,lx, (head-logo.naturalHeight*r)/2,logo.naturalWidth*r,logo.naturalHeight*r);lx+=logo.naturalWidth*r+16}
-fit(x,S.channel||'ROJGAR DWAAR',lx,head*.37,(wide?W*.42:W-48),wide?46:48,'#fff');
-fit(x,S.youtube,lx,head*.73,(wide?W*.42:W-48),wide?25:30,'#e2e8f0');
+const nameW=wide?W*.42:W-lx-330;
+fit(x,S.channel||'ROJGAR DWAAR',lx,head*.37,nameW,(wide?46:48)*hs,'#fff');
+fit(x,S.youtube,lx,head*.68,nameW,(wide?25:28)*hs,'#e2e8f0');
+if(!wide){rr(W-300,head/2-32,260,64,32,'#fff');fit(x,'SUBSCRIBE',W-170,head/2,220,36,'#e11d48','center')}
 const tx=wide?W*.66:12,ty=wide?12:head+4,tw=wide?W*.33-24:W-24,th=wide?head-24:head*.72;
-rr(tx,ty,tw,th,24,'#facc15');fit(x,S.tagline||'आज का GK Quiz – 5 महत्वपूर्ण सवाल',tx+tw/2,ty+th/2,tw-32,wide?31:34,'#111827','center');
+rr(tx,ty,tw,th,24,'#facc15');const N=S.pages.length,title=(S.tagline||'आज का GK Quiz – {count} महत्वपूर्ण सवाल').replace('{count}',N).replace(/\d+(?=\s*(?:महत्वपूर्ण\s*)?(?:सवाल|प्रश्न|questions?\b|প্রশ্ন))/i,N);fit(x,title,tx+tw/2,ty+th/2,tw-32,(wide?31:34)*hs,'#111827','center');
 const fy=H-foot-10;
-const socialH=wide?Math.max(164,foot*1.86):0;
+const socialH=wide?Math.max(164,foot*1.86):H>W?Math.max(260,foot*1.86):180;
 const socialY=fy-socialH-12;
 rr(10,fy,W-20,foot,24,S.footColor||'#080f36');
 const parts=[S.notes||'www.rojgardwaar.in',S.app||'Like | Share | Subscribe'].filter(Boolean);
 if(wide){
-fit(x,parts[0],34,fy+foot/2,W*.45,30*k,S.footText||'#fff');
-fit(x,parts[1],W-34,fy+foot/2,W*.42,30*k,S.footText||'#fff','right');
+fit(x,parts[0],34,fy+foot/2,W*.45,30*k*fs,S.footText||'#fff');
+fit(x,parts[1],W-34,fy+foot/2,W*.42,30*k*fs,S.footText||'#fff','right');
 const gap=18,cardW=(W-2*pad-gap)/2,cardH=socialH-4;
 const tx=pad,wx=pad+cardW+gap;
 rr(tx,socialY,cardW,cardH,28,'#07558f');
@@ -120,41 +124,48 @@ fit(x,waTitle,waX+txtW*.38,socialY+cardH*.32,txtW*.76,Math.min(40,cardH*.28),'#f
 pill(waX+txtW*.76,socialY+cardH*.13,txtW*.24,cardH*.34,S.whatsappName||'Rojgar Dwaar','#08702e');
 fit(x,S.whatsappDesc||'Daily Quiz • Job Alerts • Results',waX+txtW*.53,socialY+cardH*.77,txtW*.98,Math.min(31,cardH*.22),'#fff','center');
 }else{
-fit(x,parts.join('   •   '),W/2,fy+foot/2,W-60,26*k,S.footText||'#fff','center')
+const cardX=pad,cardW=W-2*pad,cardH=(socialH-12)/2;
+const tgY=socialY,waY=socialY+cardH+12;
+rr(cardX,tgY,cardW,cardH,22,'#07558f');
+rr(cardX,waY,cardW,cardH,22,'#087a35');
+const iconR=Math.min(34,cardH*.28),iconX=cardX+iconR+18;
+x.fillStyle='#12b9f4';x.beginPath();x.arc(iconX,tgY+cardH/2,iconR,0,Math.PI*2);x.fill();
+fit(x,'➤',iconX,tgY+cardH/2+1,iconR*1.3,iconR*.9,'#fff','center');
+x.fillStyle='#19c967';x.beginPath();x.arc(iconX,waY+cardH/2,iconR,0,Math.PI*2);x.fill();
+fit(x,'☎',iconX,waY+cardH/2+1,iconR*1.2,iconR*.85,'#fff','center');
+const textX=cardX+iconR*2+42,textW=cardW-(iconR*2+58);
+fit(x,S.telegramTitle||'JOIN TELEGRAM',textX,tgY+cardH*.28,textW*.56,Math.min(32,cardH*.25),'#ffdf24');
+fit(x,S.telegramName||'@RojgarDwaar',textX+textW*.58,tgY+cardH*.28,textW*.42,Math.min(27,cardH*.22),'#fff','center');
+fit(x,S.telegramDesc||'Daily GK • Government Jobs • Exam Updates',textX,tgY+cardH*.70,textW,Math.min(23,cardH*.18),'#fff');
+fit(x,S.whatsappTitle||'JOIN WHATSAPP CHANNEL',textX,waY+cardH*.28,textW*.58,Math.min(30,cardH*.24),'#ffdf24');
+fit(x,S.whatsappName||'Rojgar Dwaar',textX+textW*.60,waY+cardH*.28,textW*.40,Math.min(26,cardH*.21),'#fff','center');
+fit(x,S.whatsappDesc||'Daily Quiz • Job Alerts • Results',textX,waY+cardH*.70,textW,Math.min(23,cardH*.18),'#fff');
+fit(x,parts.join('   •   '),W/2,fy+foot/2,W-60,26*k*fs,S.footText||'#fff','center')
 }
-const sh=(p.subject||S.exam)?52:0,top=head+28+sh,room=socialY-top-18;
-let bx=pad;if(p.subject)bx+=subBadge(x,bx,head+18,p.subject)+14;if(S.exam)examBadge(x,bx,head+18,S.exam,W-bx-24);
-const badgeY=head+sh+18;
-if(cv===$('cv')&&document.body.classList.contains('recording')){
-const names=[LB('q'),LB('ans'),LB('brief'),LB('facts')],label=LB('q')+' '+(i+1)+' / '+S.pages.length+'  •  '+names[st];
-rr(W-420,badgeY+4,390,44,18,'#172554');fit(x,label,W-225,badgeY+26,360,22,'#fff','center');
-x.fillStyle='#cbd5e1';x.fillRect(pad,badgeY+8,W-2*pad,6);x.fillStyle='#2563eb';x.fillRect(pad,badgeY+8,(W-2*pad)*((i+(st+1)/4)/Math.max(1,S.pages.length)),6);
-}
-const contentTop=top+54,contentBottom=wide?socialY-16:socialY-18,contentH=Math.max(120,contentBottom-contentTop);
-const leftW=W-pad*2,gap=wide?8:(H>W?14:10);
-const showBrief=st>1&&!!p.brief,showFacts=st>2&&!!(p.fact1||p.fact2);
-const factCount=showFacts?['fact1','fact2'].filter(k=>p[k]).length:0;
-// Fit all quiz blocks into the region above social cards; avoid fixed minimums that cause overlap.
-const qRatio=wide?.15:(H>W?.17:.16),briefRatio=wide?.085:(H>W?.10:.09),factRatio=wide?.072:(H>W?.075:.07);
-const qH=wide?Math.max(58,Math.min(104,contentH*(showFacts?.145:.17))):Math.max(48,Math.min(180,contentH*qRatio));
-const briefH=showBrief?(wide?Math.max(42,Math.min(62,contentH*.095)):Math.max(30,Math.min(100,contentH*briefRatio))):0;
-const factH=factCount?(wide?Math.max(36,Math.min(54,contentH*.082)):Math.max(28,Math.min(82,contentH*factRatio))):0;
-const fixed=qH+(showBrief?briefH+gap:0)+(factCount?factCount*(factH+gap):0);
-const reserved=qH+gap+(showBrief?briefH+gap:0)+(factCount?factCount*(factH+gap):0);
-const optH=wide?Math.max(38,Math.min(68,(contentH-reserved-3*gap)/4)):Math.max(24,Math.min(118,(contentH-fixed-5*gap)/4));
-const groupH=fixed+4*optH+5*gap;
-const qY=wide?contentTop:contentTop+Math.max(0,(contentH-groupH)/2);
-const qText='Q'+(i+1)+') '+p.question;
-rr(pad,qY,leftW,qH,22,'#fff0f1');fit(x,qText,pad+22,qY+qH/2,leftW-44,Math.min(+S.questionSize||58,wide?56:48),S.qColor||'#a91519');
-const optTop=qY+qH+gap;
-for(let n=0;n<4;n++){const key='abcd'[n],oy=optTop+n*(optH+gap),correct=st>0&&p.answer===key.toUpperCase(),ow=leftW;rr(pad,oy,ow,optH,18,correct?(S.answerColor||'#07852f'):'#fff');if(!correct){x.strokeStyle='#d7dce8';x.lineWidth=2;x.stroke()}rr(pad+8,oy+6,Math.min(68,optH-12),optH-12,15,correct?'#16a34a':'#e8edf7');fit(x,key.toUpperCase()+'.',pad+8+Math.min(34,(optH-12)/2),oy+optH/2,56,wide?30:26,correct?'#fff':'#111827','center');fit(x,p[key],pad+88,oy+optH/2,ow-112,Math.min(+S.optionSize||42,wide?42:36),correct?'#fff':'#111827')}
-let extraY=optTop+4*(optH+gap)+gap;
-if(showBrief){rr(pad,extraY,leftW,briefH,16,S.explainColor||'#fff0bd');fit(x,'📖  '+(S.lang==='hi'?'व्याख्या:':'EXPLANATION:'),pad+16,extraY+briefH/2,wide?210:150,wide?22:18,'#8b2c16');fit(x,p.brief,pad+(wide?230:170),extraY+briefH/2,leftW-(wide?250:190),wide?26:21,'#111827');extraY+=briefH+gap}
-if(showFacts){for(let n=1;n<=2;n++){const t=p['fact'+n];if(!t)continue;rr(pad,extraY,leftW,factH,15,S.factColor||'#d8ecff');fit(x,'💡 FACT '+n+':',pad+14,extraY+factH/2,wide?170:125,wide?21:17,'#1645ae');fit(x,t,pad+(wide?195:145),extraY+factH/2,leftW-(wide?210:160),wide?25:20,'#12304f');extraY+=factH+gap}}
+const rec=cv===$('cv')&&document.body.classList.contains('recording');
+let top=(wide?head:ty+th)+12;
+if(p.subject||S.exam){let bx=pad;if(p.subject)bx+=subBadge(x,bx,top,p.subject)+14;if(S.exam)examBadge(x,bx,top,S.exam,W-bx-pad);top+=56}
+if(rec){const names=[LB('q'),LB('ans'),LB('brief'),LB('facts')];rr(W-pad-390,top,390,40,18,'#172554');fit(x,LB('q')+' '+(i+1)+' / '+N+'  •  '+names[st],W-pad-195,top+20,360,22,'#fff','center');x.fillStyle='#cbd5e1';x.fillRect(pad,top+48,W-2*pad,6);x.fillStyle='#2563eb';x.fillRect(pad,top+48,(W-2*pad)*((i+(st+1)/4)/Math.max(1,N)),6);top+=62}
+const end=(socialH?socialY:fy)-14,avail=end-top,side=wide&&(p.objects||[]).some(o=>o.type==='image'&&!o.free)?Math.round(W*.36):0,leftW=W-pad*2-(side?side+20:0);
+const pics=(p.objects||[]).filter(o=>o.type==='image'&&!o.free);
+const items=[{t:'Q'+(i+1)+') '+p.question,z:Math.min(+S.questionSize||58,wide?52:60),q:1}];
+for(const key of 'abcd')items.push({t:p[key],z:Math.min(+S.optionSize||42,wide?38:52),key});
+if(st>1&&p.brief)items.push({t:'📖 '+({hi:'व्याख्या: ',bn:'ব্যাখ্যা: '}[S.lang]||'EXPLANATION: ')+p.brief,z:wide?26:32,bg:S.explainColor||'#fff0bd'});
+if(st>2)for(const n of [1,2])if(p['fact'+n])items.push({t:'💡 '+LB('fact')+' '+n+': '+p['fact'+n],z:wide?24:30,bg:S.factColor||'#d8ecff'});
+const font=z=>x.font='700 '+z+'px Calibri,Carlito,system-ui,sans-serif';
+let sc=1,gap,imgH,total;
+for(;;){gap=12*sc;total=0;for(const m of items){m.s=m.z*sc;font(m.s);m.l=wrap(x,m.t||'',leftW-(m.key?112:44));m.h=m.l.length*m.s*1.3+(m.q?36:18)*sc;total+=m.h+gap}imgH=pics.length&&!side?avail*(wide?.24:.28)*Math.max(.6,sc):0;if(total+imgH+(imgH?gap:0)<=avail||sc<.25)break;sc*=.95}
+const grow=H>W?Math.min(56,Math.max(0,avail-total-imgH-(imgH?gap:0))/items.length):0;for(const m of items)m.h+=grow;total+=grow*items.length;let y=top+Math.max(0,avail-total-imgH-(imgH?gap:0))/2,optTop;const used=[];if(side){const sh=avail/pics.length;pics.forEach((o,n)=>{const im=img(o.asset),c=k=>(o['crop'+k]||0)/100,iw=(im.naturalWidth||16)*(1-c('L')-c('R')),ih=(im.naturalHeight||9)*(1-c('T')-c('B')),r=Math.min(side/iw,(sh-10)/ih);o.w=iw*r/W;o.h=ih*r/H;o.x=(W-pad-side+(side-iw*r)/2)/W;o.y=(top+n*sh+(sh-ih*r)/2)/H})}
+for(const m of items){const correct=m.key&&st>0&&p.answer===m.key.toUpperCase();
+rr(pad,y,leftW,m.h,16,m.q?'#fff0f1':m.key?(correct?(S.answerColor||'#07852f'):'#fff'):m.bg);
+if(m.key&&!correct){x.strokeStyle='#d7dce8';x.lineWidth=2;x.stroke()}
+if(m.key){rr(pad+8,y+6,64,m.h-12,14,correct?'#16a34a':'#e8edf7');fit(x,m.key.toUpperCase()+'.',pad+40,y+m.h/2,52,Math.min(30,m.s),correct?'#fff':'#111827','center')}
+font(m.s);x.fillStyle=m.q?(S.qColor||'#a91519'):correct?'#fff':'#111827';x.textBaseline='middle';m.l.forEach((l,n)=>x.fillText(l,pad+(m.key?88:22),y+m.h/2+(n-(m.l.length-1)/2)*m.s*1.3));x.textBaseline='top';
+used.push([pad,y,leftW,m.h]);y+=m.h+gap;
+if(m.q&&imgH){const slot=leftW/pics.length;pics.forEach((o,n)=>{const im=img(o.asset),c=k=>(o['crop'+k]||0)/100,iw=(im.naturalWidth||16)*(1-c('L')-c('R')),ih=(im.naturalHeight||9)*(1-c('T')-c('B')),r=Math.min((slot-8)/iw,imgH/ih);o.w=iw*r/W;o.h=ih*r/H;o.x=(pad+n*slot+(slot-iw*r)/2)/W;o.y=(y+(imgH-ih*r)/2)/H});y+=imgH+gap}}
 x.save();x.globalAlpha=+S.wmOpacity/100;fit(x,S.watermark,W/2,H*.70,W*.8,76,'#64748b','center');x.restore();
 paint(x,W,H,p,cv===$('cv'));
-const used=[[pad,qY,leftW,qH]];for(let n=0;n<4;n++)used.push([pad,optTop+n*(optH+gap),leftW,optH]);
-const over=covers(p,W,H,used,[[0,0,W,head],[10,fy,W-20,foot]]);cv.dataset.over=over;cv.dataset.layout=JSON.stringify({quizTop:qY,quizBottom:extraY,socialTop:socialY,socialBottom:fy,footerTop:fy,footerBottom:H,socialCards:2,socialOrientation:wide?'horizontal':'vertical'});
+const over=covers(p,W,H,used,[[0,0,W,head],[10,fy,W-20,foot]]);cv.dataset.over=over;cv.dataset.layout=JSON.stringify({quizTop:top,quizBottom:y,socialTop:socialY,socialBottom:fy,footerTop:fy,footerBottom:H,socialCards:2,socialOrientation:wide?'horizontal':'vertical'});
 if(cv===$('cv'))$('status').textContent='Page '+(i+1)+', stage '+(st+1)+' of 4'+(over?'. Warning: '+over+' object(s) cover quiz content.':'')+(canSave?'':' Autosave off.');
 return 1;
 }
@@ -164,18 +175,18 @@ function go(i){if(!S.pages.length)return;S.cur=Math.max(0,Math.min(i,S.pages.len
 function step(d){const n=stage+d;if(n>=0&&n<4){stopQuestionTimer();stage=n;draw();if(stage===1&&document.body.classList.contains('recording')){let frames=0;const pulse=()=>{if(stage!==1||!document.body.classList.contains('recording')||frames++>24)return;draw();requestAnimationFrame(pulse)};requestAnimationFrame(pulse)}}else if(d>0&&stage===3&&S.cur===S.pages.length-1){stage=4;draw()}else if(d<0&&stage===4){stage=3;draw()}else if(S.cur+d>=0&&S.cur+d<S.pages.length){S.cur+=d;stage=d>0?0:3;save();list();form();draw()}}
 function insert(p){const at=S.pages.length?S.cur+1:0;S.pages.splice(at,0,p);go(at)}
 $('add').onclick=()=>insert(blank());$('dup').onclick=()=>{if(S.pages[S.cur])insert(structuredClone(S.pages[S.cur]))};
-function remove(ids){if(!ids.length||!confirm('Delete '+ids.length+' page(s)?'))return;S.pages=S.pages.filter((_,i)=>!ids.includes(i));if(!S.pages.length){S.cur=0;refresh()}else go(Math.min(S.cur,S.pages.length-1))}
-$('del').onclick=()=>remove([S.cur]);$('delSel').onclick=()=>remove([...document.querySelectorAll('#list input:checked')].map(c=>+c.dataset.i));
+let armed=null;function sure(b){if(armed===b){armed=null;b.textContent=b.dataset.label;return true}b.dataset.label=b.dataset.label||b.textContent;const old=b.textContent;armed=b;b.textContent='Pakka? Dobara dabayein';setTimeout(()=>{if(armed===b)armed=null;b.textContent=old},3000);return false}
+function remove(ids,b){if(!ids.length){$('status').textContent='Pehle question ke box par tick lagayein.';return}if(!sure(b))return;S.pages=S.pages.filter((_,i)=>!ids.includes(i));if(!S.pages.length){S.cur=0;refresh()}else go(Math.min(S.cur,S.pages.length-1))}
+$('del').onclick=()=>remove([S.cur],$('del'));$('delSel').onclick=()=>remove([...document.querySelectorAll('#list input:checked')].map(c=>+c.dataset.i),$('delSel'));
 
 function csvRows(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}else if(c==='"')q=true;else if(c===','){R.at(-1).push(v);v=''}else if(c==='\n'){R.at(-1).push(v);v='';R.push([])}else if(c!=='\r')v+=c}R.at(-1).push(v);return R.filter(r=>r.join('').trim())}
 function text(t){
-  // Accept plain text, Markdown lists/bold labels, and compact single-line question blocks.
+  // Robust bulk parser: one Q block becomes exactly one page; fields are label-driven.
   t=String(t||'').replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'').replace(/^\s*```[^\n]*\n?/,'').replace(/\n?\s*```\s*$/,'');
-  t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:)\*\*/gi,'$1');
-  // Remove list markers before recognized labels (e.g. "- A." / "• Answer:").
-  t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:))/gi,'$1');
-  // Split compact pasted blocks where labels share a line.
-  t=t.replace(/[ \t]+(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:))/gi,'\n');
+  t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:?\*\*/gi,'$1');
+  t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'$1');
+  // Also accept compact pasted text with multiple fields on one line.
+  t=t.replace(/[ \t]+(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'\n');
   const out=[];let p=null,last=null,started=false;
   const tags=[
     [/^(?:Q(?:uestion)?\s*\d*\s*[.:)]|\d+[.)])\s*/i,'question'],
@@ -183,7 +194,7 @@ function text(t){
     [/^(?:OPTION\s*)?B\s*[.:)\-]\s*/i,'b'],
     [/^(?:OPTION\s*)?C\s*[.:)\-]\s*/i,'c'],
     [/^(?:OPTION\s*)?D\s*[.:)\-]\s*/i,'d'],
-    [/^(?:answer|ans)\s*:\s*/i,'answer'],
+    [/^(?:(?:correct\s+)?answer|ans)(?:\s*\([A-D]\))?\s*:\s*/i,'answer'],
     [/^(?:brief|explanation)\s*:\s*/i,'brief'],
     [/^fact\s*1\s*:\s*/i,'fact1'],
     [/^fact\s*2\s*:\s*/i,'fact2'],
@@ -196,9 +207,9 @@ function text(t){
       const key=match[1],value=line.replace(match[0],'').trim();
       if(key==='question'&&p&&p.question.trim()){p=blank();out.push(p)}
       else if(!p){p=blank();out.push(p)}
-      p[key]=value;last=key;started=true;continue;
+      p[key]=key==='answer'?value.toUpperCase().replace(/^OPTION\s*/,'').match(/[ABCD]/)?.[0]||value:value;
+      last=key;started=true;continue;
     }
-    // Ignore introductory prose before the first explicit Q1./Question 1 marker.
     if(!started)continue;
     if(!p){p=blank();out.push(p)}
     if(!last)last='question';
@@ -208,11 +219,11 @@ function text(t){
 }
 function parse(t){t=t.replace(/^\uFEFF/,'').trim();if(!t)return[];if(/^[\[{]/.test(t)){const j=JSON.parse(t);return Array.isArray(j)?j:j.pages||j.questions}if(/^"?question"?\s*,/i.test(t)){const[h,...r]=csvRows(t);return r.map(c=>Object.fromEntries(h.map((k,i)=>[k.trim().toLowerCase(),c[i]||''])))}return text(t)}
 function clean(o){const p=blank();KEYS.forEach(k=>p[k]=String(o[k]??'').trim());p.answer=p.answer.toUpperCase().replace(/^OPTION\s*/,'').replace(/^([ABCD])(?:[.):\-\s].*)?$/s,'$1');if(Array.isArray(o.objects))p.objects=structuredClone(o.objects);const sb=String(o.subject??o.category??'').trim();if(sb)p.subject=normSub(sb);return p}
-function check(){const seen=new Set(S.pages.map(p=>norm(p.question)));return S.pending.map(p=>{const bad=['question','a','b','c','d'].filter(k=>!p[k].trim()).map(k=>TITLE[k]);if(!/^[ABCD]$/.test(p.answer))bad.push('correct answer');const q=norm(p.question);if(q&&seen.has(q))bad.push('duplicate question');else if(!bad.length)seen.add(q);return{bad,noSub:!String(p.subject||'').trim(),missing:['brief','fact1','fact2'].filter(k=>!p[k].trim()).map(k=>TITLE[k])}})}
+function check(){const seen=new Set(S.pages.map(p=>norm(p.question)));return S.pending.map(p=>{const bad=['question','a','b','c','d'].filter(k=>!p[k].trim()).map(k=>TITLE[k]);if(!/^[ABCD]$/.test(p.answer))bad.push('correct answer');const q=norm(p.question);if(q&&seen.has(q))bad.push('duplicate question');else if(!bad.length)seen.add(q);return{bad,missing:['brief','fact1','fact2'].filter(k=>!p[k].trim()).map(k=>TITLE[k])}})}
 function el(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n}
 let busy=false;
 function review(){const R=$('review');R.hidden=false;const head=el('h3'),gen=el('button','Generate All Pages'),close=el('button','← Back to Editor (keep questions)'),drop=el('button','Discard list'),rows=[];
-const update=()=>{const c=check(),ok=c.filter(x=>!x.bad.length).length;head.textContent=c.length+' questions detected: '+ok+' valid, '+(c.length-ok)+' invalid or duplicate, '+c.filter(x=>x.missing.length).length+' with missing brief or facts'+(c.some(x=>x.noSub)?'; WARNING: '+c.filter(x=>x.noSub).length+' without a Subject (assign it later in the editor)':'');gen.disabled=!ok;gen.textContent='Generate All Pages ('+ok+')';c.forEach((x,i)=>{rows[i].firstChild.textContent=(i+1)+'. '+(S.pending[i].question||'(no question)')+(x.bad.length?' | Invalid: '+x.bad.join(', '):'')+(x.missing.length?' | Missing: '+x.missing.join(', '):'')+(x.noSub?' | No Subject':'');rows[i].style.color=x.bad.length?'#ff7d8a':(x.missing.length||x.noSub)?'#ffc86b':''})};
+const update=()=>{const c=check(),ok=c.filter(x=>!x.bad.length).length;head.textContent=c.length+' questions detected: '+ok+' valid, '+(c.length-ok)+' invalid or duplicate, '+c.filter(x=>x.missing.length).length+' with missing brief or facts';gen.disabled=!ok;gen.textContent='Generate All Pages ('+ok+')';c.forEach((x,i)=>{rows[i].firstChild.textContent=(i+1)+'. '+(S.pending[i].question||'(no question)')+(x.bad.length?' | Invalid: '+x.bad.join(', '):'')+(x.missing.length?' | Missing: '+x.missing.join(', '):'');rows[i].style.color=x.bad.length?'#ff7d8a':x.missing.length?'#ffc86b':''})};
 S.pending.forEach(p=>{const d=el('details');d.append(el('summary'));for(const k of KEYS){const l=el('label',TITLE[k]),t=el('textarea');t.value=p[k];t.placeholder='Missing';t.oninput=()=>{p[k]=k==='answer'?t.value.trim().toUpperCase():t.value;save();update()};l.append(t);d.append(l)}rows.push(d)});
 close.onclick=()=>{R.hidden=true;list();form();draw()};drop.onclick=()=>{if(confirm('Discard '+S.pending.length+' question(s) that are not pages yet?')){S.pending=[];save();R.hidden=true;list()}};
 gen.onclick=async()=>{if(busy)return;busy=true;gen.disabled=close.disabled=drop.disabled=true;const c=check(),ready=S.pending.filter((_,i)=>!c[i].bad.length),left=S.pending.filter((_,i)=>c[i].bad.length);
@@ -243,7 +254,7 @@ socialDropdown('telegram','', [['telegramTitle','Heading'],['telegramName','Chan
 socialDropdown('whatsapp','', [['whatsappTitle','Heading'],['whatsappName','Channel Name'],['whatsappDesc','Description'],['whatsappUrl','Channel URL']]);
 $('brand').querySelectorAll('details')[0].querySelector('summary').textContent='✈️ Telegram Customization';
 $('brand').querySelectorAll('details')[1].querySelector('summary').textContent='🟢 WhatsApp Customization';
-for(const k of['format',...Object.keys(BRAND),'timerSeconds']){$(k).value=S[k]??(k==='timerSeconds'?15:'');$(k).oninput=()=>{S[k]=['questionSize','optionSize','timerSeconds'].includes(k)?+$(k).value:$(k).value;save();draw()}}
+for(const k of['format',...Object.keys(BRAND),'timerSeconds']){$(k).value=S[k]??(k==='timerSeconds'?15:'');$(k).oninput=()=>{S[k]=['questionSize','optionSize','timerSeconds'].includes(k)?+$(k).value:$(k).value;save();draw();if(k==='timerSeconds')resetQuestionTimer()}}
 $('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL();save();loadLogo();URL.revokeObjectURL(im.src)};im.onerror=()=>alert('This file is not a readable image.');im.src=URL.createObjectURL(f);e.target.value=''};
 $('noLogo').onclick=()=>{S.logo='';save();loadLogo();draw()};
 const picked=new Set();let exporting=false,stop=false,io=null;
@@ -279,6 +290,8 @@ $('all').onclick=grid;
 loadLogo();
 $('search').oninput=list;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 let questionTimer=null,timerLeft=TS();function timerDisplay(){const el=$('timerReadout');if(el)el.textContent=String(Math.floor(timerLeft/60)).padStart(2,'0')+':'+String(timerLeft%60).padStart(2,'0');draw()}function stopQuestionTimer(){if(questionTimer){clearInterval(questionTimer);questionTimer=null}}function resetQuestionTimer(){stopQuestionTimer();timerLeft=TS();timerDisplay()}function startQuestionTimer(){if(!document.body.classList.contains('recording')||stage!==0||timerLeft<=0)return;stopQuestionTimer();questionTimer=setInterval(()=>{timerLeft=Math.max(0,timerLeft-1);timerDisplay();if(timerLeft===0)stopQuestionTimer()},1000)}
+$('present').addEventListener('click',()=>resetQuestionTimer());
+for(const k of['headFont','footFont']){$(k).value=S[k]||100;$(k).oninput=()=>{S[k]=+$(k).value;save();draw()}}
 $('timerStart').onclick=()=>startQuestionTimer();$('timerPause').onclick=()=>stopQuestionTimer();$('timerReset').onclick=()=>resetQuestionTimer();
 $('present').onclick=()=>{sel=null;document.activeElement.blur();stage=0;resetQuestionTimer();draw();document.body.classList.add('recording');const root=document.documentElement;if(root.requestFullscreen)root.requestFullscreen().catch(()=>{});};
 $('recordNext').onclick=()=>{stopQuestionTimer();step(1);timerLeft=TS();timerDisplay()};
@@ -364,7 +377,7 @@ let paused=false,left=0,t0=0;
 const stopAuto=()=>{AUTO=false;paused=false;clearTimeout(autoT);autoT=null;ab.textContent='▶ Auto-play'};stopAutoFn=stopAuto;
 const fire=()=>{autoT=null;if(!AUTO||paused)return;if(!rec()||stage===4)return stopAuto();step(1)};
 const arm=ms=>{clearTimeout(autoT);autoT=null;if(!AUTO||paused)return;left=ms;t0=performance.now();autoT=setTimeout(fire,ms)};
-const _step=step;step=function(d){const r=_step(d);if(AUTO){if(stage===0){resetQuestionTimer();if(!paused)startQuestionTimer()}if(paused)left=dur(stage);else arm(dur(stage))}return r};
+const _step=step;step=function(d){const r=_step(d);if(stage===0)resetQuestionTimer();if(AUTO){if(stage===0){if(!paused)startQuestionTimer()}if(paused)left=dur(stage);else arm(dur(stage))}return r};
 const pause=()=>{if(!AUTO||paused)return;paused=true;left=Math.max(0,left-(performance.now()-t0));clearTimeout(autoT);autoT=null;stopQuestionTimer()};
 const resume=()=>{if(!AUTO||!paused)return;paused=false;if(stage===0)startQuestionTimer();arm(left)};
 ab.onclick=()=>{if(AUTO)return stopAuto();if(!S.pages.length)return alert('Pehle questions add karein.');$('present').click();AUTO=true;paused=false;ab.textContent='■ Stop auto (A = pause)';startQuestionTimer();arm(dur(stage))};
@@ -439,7 +452,7 @@ $('langSel').onchange=()=>{S.lang=$('langSel').value;save();draw()};
 $('examIn').oninput=()=>{S.exam=$('examIn').value.trim();save();draw()};
 $('safeCk').onchange=()=>{S.safe=$('safeCk').checked;save();draw()};
 let seen=null;const _d3=draw;draw=function(...a){const r=_d3.apply(this,a),c=a[0]||$('cv');if(S!==seen){seen=S;fill()}
-if(c===$('cv')&&S.safe&&!rec()&&c.height>c.width){const x=c.getContext('2d'),W=c.width,H=c.height;x.save();x.fillStyle='rgba(239,68,68,.22)';x.fillRect(0,0,W,H*.14);x.fillRect(0,H*.78,W,H*.22);x.fillRect(W*.88,H*.14,W*.12,H*.64);x.strokeStyle='#ef4444';x.lineWidth=4;x.setLineDash([14,10]);x.strokeRect(2,H*.14,W*.88-2,H*.64);x.fillStyle='#fff';x.font='700 26px system-ui,sans-serif';x.textAlign='left';x.textBaseline='top';x.fillText('Reel/Shorts: buttons aur caption yahan aate hain',16,H*.14-34);x.restore()}
+if(c===$('cv')&&S.safe&&!rec()&&c.height>c.width){const x=c.getContext('2d'),W=c.width,H=c.height;x.save();x.fillStyle='rgba(239,68,68,.22)';x.fillRect(0,0,W,H*.14);x.fillRect(0,H*.78,W,H*.22);x.fillRect(W*.88,H*.14,W*.12,H*.64);x.strokeStyle='#ef4444';x.lineWidth=4;x.setLineDash([14,10]);x.strokeRect(2,H*.14,W*.88-2,H*.64);x.fillStyle='#fff';x.font='700 26px system-ui,sans-serif';x.textAlign='left';x.textBaseline='top';x.fillText('REEL SAFE ZONE — keep text inside the box',16,12);x.restore()}
 return r};
 fill();draw();
 }
