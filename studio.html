@@ -186,7 +186,7 @@ function text(t){
   t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:?\*\*/gi,'$1');
   t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'$1');
   // Also accept compact pasted text with multiple fields on one line.
-  t=t.replace(/[ \t]+(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'\n');
+  t=t.replace(/[ \t]+(?=(?:Q\s*\d+\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'\n');
   const out=[];let p=null,last=null,started=false;
   const tags=[
     [/^(?:Q(?:uestion)?\s*\d*\s*[.:)]|\d+[.)])\s*/i,'question'],
