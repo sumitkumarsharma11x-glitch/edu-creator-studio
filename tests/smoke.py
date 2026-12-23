@@ -59,7 +59,7 @@ def main(url):
 
         page.locator("#bulk").fill(SAMPLE)
         page.locator("#import").click()
-        page.wait_for_selector("#review:not([hidden])")
+        page.wait_for_function("() => { const r=document.getElementById(\"review\"); const h=r?.querySelector(\"h3\"); return !!r && !r.hidden && !!h && h.textContent.includes(\"2 questions detected\"); }", timeout=30000)
         check("2 questions detected: 2 valid" in page.locator("#review h3").inner_text(), "two pasted MCQs parse and validate")
         page.get_by_role("button", name="Generate All Pages (2)").click()
         page.wait_for_function("document.querySelectorAll('#list li').length === 2")
@@ -96,9 +96,12 @@ def main(url):
                 f"{answer_label}: B\nBrief: Brief for question {i}.\n"
                 f"Fact 1: Fact one for question {i}.\nFact 2: Fact two for question {i}."
             )
-        page.locator("#bulk").fill("\n\n".join(bulk100))
+        bulk100_text = "\n\n".join(bulk100)
+        page.locator("#bulk").fill(bulk100_text)
+        parsed_count = page.evaluate("(value) => window.text(value).length", bulk100_text)
+        check(parsed_count == 100, f"parser detects exactly 100 questions before preview (got {parsed_count})")
         page.locator("#import").click()
-        page.wait_for_selector("#review:not([hidden])", timeout=60000)
+        page.wait_for_function("() => { const r=document.getElementById(\"review\"); const h=r?.querySelector(\"h3\"); return !!r && !r.hidden && !!h && h.textContent.includes(\"100 questions detected\"); }", timeout=30000)
         review_text = page.locator("#review h3").inner_text()
         check("100 questions detected: 100 valid" in review_text, "100 pasted questions parse without Subject")
         check("Subject" not in review_text, "Subject is optional and does not trigger a warning/filter")
