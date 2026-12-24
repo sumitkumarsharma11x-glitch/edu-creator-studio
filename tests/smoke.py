@@ -90,14 +90,14 @@ def main(url):
         chatgpt_questions = []
         for i, answer in enumerate(["B", "B", "C", "C", "B", "B"], 1):
             chatgpt_questions.append(
-                f"**Q{i}. ChatGPT format question {i}?**\\n"
-                f"A) Option A {i}\\nB) Option B {i}\\nC) Option C {i}\\nD) Option D {i}\\n"
-                f"**सही उत्तर:** {answer}\\n"
-                f"**Brief:** Brief for question {i}.\\n"
-                f"**Fact 1:** Fact one for question {i}.\\n"
-                f"**Fact 2:** Fact two for question {i}.\\n---"
+                f"**Q{i}. ChatGPT format question {i}?**\n"
+                f"A) Option A {i}\nB) Option B {i}\nC) Option C {i}\nD) Option D {i}\n"
+                f"**सही उत्तर:** {answer}\n"
+                f"**Brief:** Brief for question {i}.\n"
+                f"**Fact 1:** Fact one for question {i}.\n"
+                f"**Fact 2:** Fact two for question {i}.\n---"
             )
-        chatgpt_text = "\\n\\n".join(chatgpt_questions)
+        chatgpt_text = "\n\n".join(chatgpt_questions)
         parsed_chatgpt = page.evaluate("(value) => window.text(value)", chatgpt_text)
         check(len(parsed_chatgpt) == 6, f"parser detects all 6 ChatGPT-style questions (got {len(parsed_chatgpt)})")
         check(all(p["question"] and p["a"] and p["b"] and p["c"] and p["d"] and p["answer"] in ["A", "B", "C", "D"] and p["brief"] and p["fact1"] and p["fact2"] for p in parsed_chatgpt), "Markdown Hindi-answer questions map every required field")
