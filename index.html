@@ -227,7 +227,10 @@ function csvRows(t){const R=[[]];let v='',q=false;for(let i=0;i<t.length;i++){co
 function text(t){
   // Robust bulk parser: one Q block becomes exactly one page; fields are label-driven.
   t=String(t||'').replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'').replace(/^\s*```[^\n]*\n?/,'').replace(/\n?\s*```\s*$/,'');
-  t=t.replace(/\*\*(Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer|ans|brief|explanation|fact\s*[12]|subject|category|topic)\s*:?\*\*/gi,'$1');
+  // Accept Markdown copied from ChatGPT, including bold labels and headings.
+  t=t.replace(/\*\*/g,'').replace(/__/g,'').replace(/^\s{0,3}#{1,6}\s*/gm,'');
+  // Ignore visual separators instead of appending them to the preceding field.
+  t=t.split('\n').filter(line=>!/^\s*(?:---+|___+|\*\*\*+)\s*$/.test(line)).join('\n');
   t=t.replace(/(^|\n)[ \t]*[-*•][ \t]*(?=(?:Q(?:uestion)?\s*\d*\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'$1');
   // Also accept compact pasted text with multiple fields on one line.
   t=t.replace(/[ \t]+(?=(?:Q\s*\d+\s*[.:)]|(?:OPTION\s*)?[A-D]\s*[.:)\-]|(?:correct\s+)?answer\s*:|ans\s*:|brief\s*:|explanation\s*:|fact\s*[12]\s*:|subject\s*:|category\s*:|topic\s*:))/gi,'\n');
@@ -238,7 +241,7 @@ function text(t){
     [/^(?:OPTION\s*)?B\s*[.:)\-]\s*/i,'b'],
     [/^(?:OPTION\s*)?C\s*[.:)\-]\s*/i,'c'],
     [/^(?:OPTION\s*)?D\s*[.:)\-]\s*/i,'d'],
-    [/^(?:(?:correct\s+)?answer|ans)(?:\s*\([A-D]\))?\s*:\s*/i,'answer'],
+    [/^(?:(?:correct\\s+)?answer|ans|सही\\s*उत्तर|उत्तर)(?:\\s*\\([A-D]\\))?\\s*:\\s*/i,'answer'],
     [/^(?:brief|explanation)\s*:\s*/i,'brief'],
     [/^fact\s*1\s*:\s*/i,'fact1'],
     [/^fact\s*2\s*:\s*/i,'fact2'],
