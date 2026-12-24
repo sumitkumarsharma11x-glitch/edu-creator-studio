@@ -130,7 +130,7 @@ def main(url):
         restore_page = fresh.new_page()
         restore_page.on("dialog", lambda d: d.accept())
         restore_page.goto(url, wait_until="networkidle")
-        restore_page.wait_for_selector("#restoreAllFile")
+        restore_page.locator("#restoreAllFile").wait_for(state="attached")
         restore_page.locator("#restoreAllFile").set_input_files(str(backup_path))
         restore_page.wait_for_function("document.querySelectorAll('#projects .proj').length === 3", timeout=15000)
         check(restore_page.locator("#projects .proj").count() == 3, "mobile-sized fresh profile restores all projects and keeps its existing project")
