@@ -117,6 +117,7 @@ def main(url):
         # All-project local backup can be restored into a fresh browser profile without overwriting its starter project.
         page.evaluate("create('Backup test second project', structuredClone(S))")
         page.wait_for_timeout(300)
+        page.locator("#more summary").click()
         with page.expect_download() as download_info:
             page.locator("#backupAll").click()
         backup_file = download_info.value
