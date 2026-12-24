@@ -360,12 +360,12 @@ const warn=m=>{canSave=false;$('saveState').textContent=m};
 let allowEmptySave=false;
 function save(){if(!canSave)return;const id=pid,snapshot=structuredClone(S),allowEmpty=allowEmptySave;allowEmptySave=false;
 const t=db.transaction(['meta','data'],'readwrite'),meta=t.objectStore('meta'),data=t.objectStore('data');
-const mr=meta.get(id),dr=data.get(id);
-mr.onsuccess=()=>{const m=mr.result;if(!m||m.rev!==myRev){warn('This project was changed or deleted in another tab. Autosave is off here: export a copy, then reload.');return}
-const previous=dr.result;
+const mr=meta.get(id),dr=data.get(id);let metaReady=false,dataReady=false,m,previous;
+const persist=()=>{if(!metaReady||!dataReady)return;if(!m||m.rev!==myRev){warn('This project was changed or deleted in another tab. Autosave is off here: export a copy, then reload.');return}
 if(!snapshot.pages.length&&previous?.pages?.length&&!allowEmpty){warn('Safety lock: empty data was not saved over your existing questions. Reload this project to recover them.');return}
 myRev=uid();meta.put({...m,rev:myRev,updated:Date.now(),count:snapshot.pages.length});data.put(snapshot,id)};
-flush=done(t).catch(()=>warn('Autosave failed. Export your project now.'))}
+mr.onsuccess=()=>{m=mr.result;metaReady=true;persist()};dr.onsuccess=()=>{previous=dr.result;dataReady=true;persist()};
+flush=done(t).catch(()=>warn('Autosave failed. Export the project now.'))}
 async function create(name,data){const id=uid(),t=db.transaction(['meta','data'],'readwrite');t.objectStore('meta').put({id,name,rev:uid(),updated:Date.now(),count:data.pages.length});t.objectStore('data').put(data,id);await done(t);return id}
 async function backup(){if(!canSave)return;const data=JSON.stringify(S),mine=(await read('backups')).filter(b=>b.pid===pid).sort((a,b)=>a.time-b.time);if(mine.at(-1)?.data===data)return;const t=db.transaction('backups','readwrite'),s=t.objectStore('backups');s.put({id:uid(),pid,time:Date.now(),data});mine.slice(0,Math.max(0,mine.length-2)).forEach(b=>s.delete(b.id));await done(t)}
 async function switchTo(id){await flush;await backup().catch(()=>{});localStorage.setItem('edu-current',id);location.reload()}
