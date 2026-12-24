@@ -113,6 +113,29 @@ def main(url):
         page.wait_for_function("document.querySelectorAll('#list li').length === 102")
         check(page.locator("#count").inner_text().startswith("102 questions / pages"), "all 102 generated pages restore after reload from IndexedDB")
         check(not errors, f"no runtime errors through import, preview, formats and restore: {errors}")
+
+        # All-project local backup can be restored into a fresh browser profile without overwriting its starter project.
+        page.evaluate("create('Backup test second project', structuredClone(S))")
+        page.wait_for_timeout(300)
+        with page.expect_download() as download_info:
+            page.locator("#backupAll").click()
+        backup_file = download_info.value
+        backup_path = ROOT / "edu-studio-backup-test.json"
+        backup_file.save_as(str(backup_path))
+        import json
+        backup_payload = json.loads(backup_path.read_text(encoding="utf-8"))
+        check(backup_payload.get("type") == "edu-studio-backup" and len(backup_payload.get("projects", [])) == 2, "one local JSON backup contains all projects")
+        fresh = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
+        restore_page = fresh.new_page()
+        restore_page.on("dialog", lambda d: d.accept())
+        restore_page.goto(url, wait_until="networkidle")
+        restore_page.wait_for_selector("#restoreAllFile")
+        restore_page.locator("#restoreAllFile").set_input_files(str(backup_path))
+        restore_page.wait_for_function("document.querySelectorAll('#projects .proj').length === 3", timeout=15000)
+        check(restore_page.locator("#projects .proj").count() == 3, "mobile-sized fresh profile restores all projects and keeps its existing project")
+        check(not errors, f"no runtime errors through import, preview, formats and restore: {errors}")
+        fresh.close()
+        backup_path.unlink(missing_ok=True)
         context.close()
         browser.close()
 
