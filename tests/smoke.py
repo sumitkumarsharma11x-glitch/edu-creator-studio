@@ -2,10 +2,11 @@
 Run: pip install playwright==1.63.0 pillow && python -m playwright install chromium
      python tests/smoke.py
 """
-import functools, threading
+import functools, threading, io
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = """Q1. भारत का राष्ट्रीय पक्षी कौन है?
@@ -69,6 +70,42 @@ def main(url):
         check(page.locator(".stagebar").evaluate("(e) => getComputedStyle(e).display !== 'none'"), "presentation stages become visible")
         check(page.locator("#categorySelect").count() == 1 and page.locator("#subjectSelect").count() == 1, "Category and Sub Category controls are both visible")
         check(page.locator("#undo").count() == 1 and page.locator("#redo").count() == 1, "undo and redo controls remain available")
+
+        # Add a wide, uniquely coloured image and verify it renders without aspect-ratio distortion.
+        image = Image.new("RGB", (900, 300), (10, 250, 20))
+        image_bytes = io.BytesIO()
+        image.save(image_bytes, format="PNG")
+        page.locator("#addImg").set_input_files({
+            "name": "image-fit-test.png",
+            "mimeType": "image/png",
+            "buffer": image_bytes.getvalue(),
+        })
+        green_bounds = """(c) => {
+            const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+            let minX=c.width,minY=c.height,maxX=-1,maxY=-1,count=0;
+            for(let y=0;y<c.height;y++) for(let x=0;x<c.width;x++){
+                const k=(y*c.width+x)*4;
+                if(d[k]<55 && d[k+1]>210 && d[k+2]<75){
+                    count++; minX=Math.min(minX,x); maxX=Math.max(maxX,x);
+                    minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+                }
+            }
+            return count ? {count,ratio:(maxX-minX+1)/(maxY-minY+1)} : {count:0,ratio:0};
+        }"""
+        for fmt, size in FORMATS.items():
+            page.select_option("#format", fmt)
+            for stage in range(4):
+                page.locator(".stagebar button").nth(stage).click()
+                page.wait_for_function("""() => {
+                    const c=document.getElementById("cv");
+                    const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+                    for(let k=0;k<d.length;k+=4)
+                        if(d[k]<55 && d[k+1]>210 && d[k+2]<75) return true;
+                    return false;
+                }""", timeout=10000)
+                bounds = page.locator("#cv").evaluate(green_bounds)
+                check(bounds["count"] > 100, f"{fmt} stage {stage + 1} renders the uploaded image")
+                check(2.75 <= bounds["ratio"] <= 3.25, f"{fmt} stage {stage + 1} preserves image aspect ratio ({bounds['ratio']:.2f})")
 
         for fmt, size in FORMATS.items():
             page.select_option("#format", fmt)
