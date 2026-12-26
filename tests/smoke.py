@@ -105,7 +105,7 @@ def main(url):
                 }""", timeout=10000)
                 bounds = page.locator("#cv").evaluate(green_bounds)
                 check(bounds["count"] > 100, f"{fmt} stage {stage + 1} renders the uploaded image")
-                check(2.75 <= bounds["ratio"] <= 3.25, f"{fmt} stage {stage + 1} preserves image aspect ratio ({bounds["ratio"]:.2f})")
+                check(2.75 <= bounds["ratio"] <= 3.25, f"{fmt} stage {stage + 1} preserves image aspect ratio ({bounds['ratio']:.2f})")
 
         for fmt, size in FORMATS.items():
             page.select_option("#format", fmt)
