@@ -15,9 +15,9 @@ Separate Worker for DULEARN Studio. Do not connect this to or modify the existin
 - POST /webhook/razorpay (Razorpay signature required)
 
 ## Setup
-1. Create a NEW dedicated Supabase project for DULEARN. Never reuse the Test Series project.
+1. Use the dedicated DULEARN Supabase project (project ref: yevwuyxquyamolhvmdw); never reuse the Test Series project.
 2. Enable Supabase Auth.
-3. Run schema.sql in that new project's SQL editor.
+3. Confirm the three billing tables and RLS policies exist. Apply only the new webhook-event table portion from the updated schema if it is not already present; do not rerun duplicate policy creation blindly.
 4. Deploy this folder as its own Cloudflare Worker named dulearn-billing.
 5. Configure SUPABASE_URL and SUPABASE_ANON_KEY. Set ALLOWED_ORIGINS to a comma-separated exact allowlist, for example `https://studio.rojgardwaar.in,https://<your-preview-host>`; do not use `*` with authenticated requests.
 6. Add secrets: SUPABASE_SERVICE_ROLE_KEY, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
