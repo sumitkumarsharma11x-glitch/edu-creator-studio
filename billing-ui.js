@@ -12,9 +12,7 @@
   const configured = () =>
     CONFIG.supabaseUrl.startsWith('https://') &&
     CONFIG.supabaseAnonKey &&
-    !CONFIG.supabaseAnonKey.includes('PASTE_') &&
-    CONFIG.workerUrl.startsWith('https://') &&
-    !CONFIG.workerUrl.includes('PASTE_');
+    !CONFIG.supabaseAnonKey.includes('PASTE_');
 
   const style = document.createElement('style');
   style.textContent = `
