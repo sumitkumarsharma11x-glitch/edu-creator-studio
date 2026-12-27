@@ -180,7 +180,9 @@
       $('dlIntro').textContent = 'Account UI is installed. Add the Supabase publishable/anon key and deployed Worker URL to activate sign-in and checkout.';
       $('dlAuth').hidden = false;
       $('dlSignIn').disabled = true; $('dlSignUp').disabled = true;
-      overlay.hidden = false;
+      // Keep the editor usable until the user explicitly opens the account dialog.
+      // Missing credentials must never place a blocking overlay over the workspace.
+      overlay.hidden = true;
       return;
     }
     if (!window.supabase?.createClient) {
