@@ -11,3 +11,8 @@ create policy "read own DULEARN payments" on public.dulearn_payments for select 
 create policy "read own DULEARN subscription" on public.dulearn_subscriptions for select to authenticated using(auth.uid()=user_id);
 revoke all on public.dulearn_orders,public.dulearn_payments,public.dulearn_subscriptions from anon,authenticated;
 grant select on public.dulearn_orders,public.dulearn_payments,public.dulearn_subscriptions to authenticated;
+
+-- Razorpay webhook delivery deduplication (server/service-role only).
+create table if not exists public.dulearn_webhook_events(event_id text primary key, event_type text not null, received_at timestamptz not null default now());
+alter table public.dulearn_webhook_events enable row level security;
+revoke all on public.dulearn_webhook_events from anon,authenticated;
