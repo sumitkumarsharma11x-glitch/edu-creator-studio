@@ -119,7 +119,7 @@ const hs=Math.min(1.3,Math.max(.7,(+S.headFont||100)/100)),fs=Math.min(1.3,Math.
 grad(0,0,W,head,'#080f36','#65118b');rr(14,12,wide?300:W-28,head-24,24,'#e11d48');
 if(wide)fit(x,'SUBSCRIBE',164,head/2,260,34,'#fff','center');
 let lx=wide?340:24;
-if(logo.complete&&logo.naturalWidth){const r=Math.min((wide?90:120)/logo.naturalWidth,(head-24)/logo.naturalHeight);x.drawImage(logo,lx, (head-logo.naturalHeight*r)/2,logo.naturalWidth*r,logo.naturalHeight*r);lx+=logo.naturalWidth*r+16}
+if(document.body.dataset.dulearnPlan==='pro'&&logo.complete&&logo.naturalWidth){const r=Math.min((wide?90:120)/logo.naturalWidth,(head-24)/logo.naturalHeight);x.drawImage(logo,lx, (head-logo.naturalHeight*r)/2,logo.naturalWidth*r,logo.naturalHeight*r);lx+=logo.naturalWidth*r+16}
 const nameW=wide?W*.42:W-lx-330;
 fit(x,S.channel||'ROJGAR DWAAR',lx,head*.37,nameW,(wide?46:48)*hs,'#fff');
 fit(x,S.youtube,lx,head*.68,nameW,(wide?25:28)*hs,'#e2e8f0');
@@ -207,7 +207,7 @@ if(squareSide){
  if(side){const sh=avail/pics.length;pics.forEach((o,n)=>{const im=img(o.asset),c=k=>(o['crop'+k]||0)/100,iw=(im.naturalWidth||16)*(1-c('L')-c('R')),ih=(im.naturalHeight||9)*(1-c('T')-c('B')),r=Math.min(side/iw,(sh-10)/ih);o.w=iw*r/W;o.h=ih*r/H;o.x=(W-pad-side+(side-iw*r)/2)/W;o.y=(top+n*sh+(sh-ih*r)/2)/H})}
  for(const m of items){const correct=m.key&&st>0&&p.answer===m.key.toUpperCase();rr(pad,y,leftW,m.h,16,m.q?'#fff0f1':m.key?(correct?(S.answerColor||'#07852f'):'#fff'):m.bg);if(m.key&&!correct){x.strokeStyle='#d7dce8';x.lineWidth=2;x.stroke()}if(m.key){rr(pad+8,y+6,64,m.h-12,14,correct?'#16a34a':'#e8edf7');fit(x,m.key.toUpperCase()+'.',pad+40,y+m.h/2,52,Math.min(30,m.s),correct?'#fff':'#111827','center')}font(m.s);x.fillStyle=m.q?(S.qColor||'#a91519'):correct?'#fff':'#111827';x.textBaseline='middle';m.l.forEach((l,n)=>x.fillText(l,pad+(m.key?88:22),y+m.h/2+(n-(m.l.length-1)/2)*m.s*1.3));x.textBaseline='top';used.push([pad,y,leftW,m.h]);y+=m.h+gap;if(m.q&&imgHFit){const slot=leftW/pics.length;pics.forEach((o,n)=>{const im=img(o.asset),c=k=>(o['crop'+k]||0)/100,iw=(im.naturalWidth||16)*(1-c('L')-c('R')),ih=(im.naturalHeight||9)*(1-c('T')-c('B')),r=Math.min((slot-8)/iw,imgHFit/ih);o.w=iw*r/W;o.h=ih*r/H;o.x=(pad+n*slot+(slot-iw*r)/2)/W;o.y=(y+(imgHFit-ih*r)/2)/H});y+=imgHFit+gap}}
 }
-x.save();x.globalAlpha=.12;fit(x,'DULEARN',W/2,H*.70,W*.8,76,'#64748b','center');x.restore();
+if(document.body.dataset.dulearnPlan!=='pro'){x.save();x.globalAlpha=.12;fit(x,'DULEARN',W/2,H*.70,W*.8,76,'#64748b','center');x.restore();}
 paint(x,W,H,p,cv===$('cv'));
 const over=covers(p,W,H,used,[[0,0,W,head],[10,fy,W-20,foot]]);cv.dataset.over=over;cv.dataset.layout=JSON.stringify({quizTop:top,quizBottom:y,socialTop:socialY,socialBottom:fy,footerTop:fy,footerBottom:H,socialCards:2,socialOrientation:wide?'horizontal':'vertical'});
 if(cv===$('cv'))$('status').textContent='Page '+(i+1)+', stage '+(st+1)+' of 4'+(over?'. Warning: '+over+' object(s) cover quiz content.':'')+(canSave?'':' Autosave off.');if(cv===$('cv'))annSync();
@@ -309,8 +309,11 @@ socialDropdown('whatsapp','', [['whatsappTitle','Heading'],['whatsappName','Chan
 $('brand').querySelectorAll('details')[0].querySelector('summary').textContent='✈️ Telegram Customization';
 $('brand').querySelectorAll('details')[1].querySelector('summary').textContent='🟢 WhatsApp Customization';
 for(const k of['format',...Object.keys(BRAND),'timerSeconds','squareImageSize']){$(k).value=S[k]??(k==='timerSeconds'?15:k==='squareImageSize'?40:'');$(k).oninput=()=>{S[k]=['questionSize','optionSize','timerSeconds','squareImageSize'].includes(k)?+$(k).value:$(k).value;save();draw();if(k==='timerSeconds')resetQuestionTimer()}}
-$('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL();save();loadLogo();URL.revokeObjectURL(im.src)};im.onerror=()=>alert('This file is not a readable image.');im.src=URL.createObjectURL(f);e.target.value=''};
+$('logo').onchange=e=>{if(document.body.dataset.dulearnPlan!=='pro'){e.target.value='';alert('Custom logo is a Pro feature. Choose a Pro plan to unlock it.');return}const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL();save();loadLogo();URL.revokeObjectURL(im.src)};im.onerror=()=>alert('This file is not a readable image.');im.src=URL.createObjectURL(f);e.target.value=''};
 $('noLogo').onclick=()=>{S.logo='';save();loadLogo();draw()};
+function dulearnApplyBrandingPlan(){const pro=document.body.dataset.dulearnPlan==='pro';$('logo').disabled=!pro;const edition=document.querySelector('#dulearnBrand small');if(edition)edition.textContent=pro?'Pro Edition':'Free Edition';const note=document.querySelector('body > aside:last-of-type > p');if(note)note.textContent=pro?'Pro Edition: custom logo enabled; DULEARN watermark removed.':'Free Edition: DULEARN watermark is fixed on every whiteboard and export. Upgrade to Pro to use your own logo.';draw();}
+document.addEventListener('dulearn:planchange',dulearnApplyBrandingPlan);
+dulearnApplyBrandingPlan();
 const picked=new Set();let exporting=false,stop=false,io=null;
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n>>>0});
 function zip(files){const parts=[],dir=[];let off=0;const head=(len,vals)=>{const d=new DataView(new ArrayBuffer(len));let o=0;for(const[v,n]of vals){n===2?d.setUint16(o,v,true):d.setUint32(o,v,true);o+=n}return d.buffer};
