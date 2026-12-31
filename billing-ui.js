@@ -75,7 +75,7 @@
   document.body.append(launcher, overlay);
   const $ = id => document.getElementById(id);
   const status = message => { $('dlStatus').textContent = message; };
-  const setPlan = plan => { launcher.textContent = 'Account · ' + (plan === 'pro' ? 'Pro' : 'Free'); document.body.dataset.dulearnPlan = plan; };
+  const setPlan = plan => { const verifiedPlan = plan === 'pro' ? 'pro' : 'free'; launcher.textContent = 'Account · ' + (verifiedPlan === 'pro' ? 'Pro' : 'Free'); document.body.dataset.dulearnPlan = verifiedPlan; document.dispatchEvent(new CustomEvent('dulearn:planchange', { detail: { plan: verifiedPlan } })); };
   launcher.addEventListener('click', () => { overlay.hidden = !overlay.hidden; });
   $('dlClose').addEventListener('click', () => { overlay.hidden = true; });
   overlay.addEventListener('click', event => { if (event.target === overlay) overlay.hidden = true; });
