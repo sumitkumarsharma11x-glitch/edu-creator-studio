@@ -6,15 +6,13 @@
   'use strict';
   const CONFIG = {
     supabaseUrl: 'https://yevwuyxquyamolhvmdw.supabase.co',
-    supabaseAnonKey: 'PASTE_SUPABASE_PUBLISHABLE_OR_ANON_KEY_HERE',
+    supabaseAnonKey: 'sb_publishable_XncyYKH6D6FaZDFriqNdcQ_HH9tdPDi',
     workerUrl: 'PASTE_DULEARN_WORKER_URL_HERE'
   };
   const configured = () =>
     CONFIG.supabaseUrl.startsWith('https://') &&
     CONFIG.supabaseAnonKey &&
-    !CONFIG.supabaseAnonKey.includes('PASTE_') &&
-    CONFIG.workerUrl.startsWith('https://') &&
-    !CONFIG.workerUrl.includes('PASTE_');
+    !CONFIG.supabaseAnonKey.includes('PASTE_');
 
   const style = document.createElement('style');
   style.textContent = `
@@ -58,13 +56,13 @@
   panel.setAttribute('aria-label', 'DULEARN account and subscription');
   panel.innerHTML = `
     <div class="dl-head"><h2>DULEARN Account</h2><button class="dl-close" id="dlClose" type="button" aria-label="Close">×</button></div>
-    <p id="dlIntro">Sign in to save your account and manage your plan.</p>
-    <div id="dlAuth">
+    <p id="dlIntro">Free plan is ready. Sign in is required only when you choose Pro.</p>
+    <div id="dlAuth" hidden>
       <label for="dlEmail">Email address</label><input id="dlEmail" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="dlPassword">Password</label><input id="dlPassword" type="password" autocomplete="current-password" placeholder="Enter your password">
       <div class="dl-actions"><button class="dl-primary" id="dlSignIn" type="button">Sign in</button><button id="dlSignUp" type="button">Create account</button></div>
     </div>
-    <div id="dlMember" hidden>
+    <div id="dlMember">
       <div id="dlStatus">Checking your plan…</div>
       <div class="dl-plan"><div><b>Free · ₹0</b><p>Basic studio with DULEARN watermark</p></div><span class="dl-pill">Current option</span></div>
       <div class="dl-plan"><div><b>Pro Monthly · ₹99</b><p>30 days · No watermark</p></div><button class="dl-primary" type="button" data-dl-plan="monthly">Choose</button></div>
@@ -82,13 +80,13 @@
   $('dlClose').addEventListener('click', () => { overlay.hidden = true; });
   overlay.addEventListener('click', event => { if (event.target === overlay) overlay.hidden = true; });
 
-  let client = null, currentSession = null, subscription = null;
+  let client = null, currentSession = null, subscription = null, pendingPlan = null;
   function showMember(session) {
     currentSession = session;
-    $('dlAuth').hidden = !!session;
-    $('dlMember').hidden = !session;
-    $('dlIntro').textContent = session ? session.user.email : 'Sign in to manage your DULEARN Studio plan.';
-    if (!session) setPlan('free');
+    $('dlAuth').hidden = true;
+    $('dlMember').hidden = false;
+    $('dlIntro').textContent = session ? session.user.email : 'Free plan is ready. Sign in is required only when you choose Pro.';
+    if (!session) { setPlan('free'); status('Free plan · use the Studio without creating an account.'); }
   }
   async function worker(path, options = {}) {
     if (!CONFIG.workerUrl.startsWith('https://') || CONFIG.workerUrl.includes('PASTE_')) throw new Error('Billing Worker is not configured yet.');
@@ -130,7 +128,13 @@
   }
   async function upgrade(plan) {
     try {
-      if (!currentSession) throw new Error('Please sign in first.');
+      if (!currentSession) {
+        pendingPlan = plan;
+        $('dlAuth').hidden = false;
+        $('dlIntro').textContent = 'Sign in or create an account to continue with Pro ' + (plan === 'monthly' ? 'Monthly' : 'Yearly') + '.';
+        $('dlEmail').focus();
+        return;
+      }
       const order = await worker('/create-order', { method: 'POST', body: JSON.stringify({ plan }) });
       await loadRazorpay();
       const checkout = new Razorpay({
@@ -159,13 +163,14 @@
       const { data, error } = await client.auth.signInWithPassword({ email: $('dlEmail').value.trim(), password: $('dlPassword').value });
       if (error) throw error;
       showMember(data.session); await refreshSubscription();
+      if (pendingPlan) { const plan = pendingPlan; pendingPlan = null; await upgrade(plan); }
     } catch (error) { alert(error.message); }
   });
   $('dlSignUp').addEventListener('click', async () => {
     try {
       const { error } = await client.auth.signUp({ email: $('dlEmail').value.trim(), password: $('dlPassword').value });
       if (error) throw error;
-      alert('Account request submitted. If email confirmation is enabled, verify your email before signing in.');
+      alert('Account request submitted. If email confirmation is enabled, verify your email, then sign in and choose your Pro plan.');
     } catch (error) { alert(error.message); }
   });
   $('dlSignOut').addEventListener('click', async () => {
@@ -177,12 +182,10 @@
 
   function init() {
     if (!configured()) {
-      $('dlIntro').textContent = 'Account UI is installed. Add the Supabase publishable/anon key and deployed Worker URL to activate sign-in and checkout.';
-      $('dlAuth').hidden = false;
+      $('dlIntro').textContent = 'Free plan is available. Pro checkout will activate after the billing Worker is configured.';
+      $('dlAuth').hidden = true;
       $('dlSignIn').disabled = true; $('dlSignUp').disabled = true;
-      // Keep the editor usable until the user explicitly opens the account dialog.
-      // Missing credentials must never place a blocking overlay over the workspace.
-      overlay.hidden = true;
+      status('Free plan · no login required. Pro checkout is not configured yet.');
       return;
     }
     if (!window.supabase?.createClient) {
