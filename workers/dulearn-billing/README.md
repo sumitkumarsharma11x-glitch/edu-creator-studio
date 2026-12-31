@@ -1,32 +1,40 @@
 # DULEARN Studio Billing
 
-Separate Worker for DULEARN Studio. Do not connect this to or modify the existing Test Series payment flow.
+Dedicated Worker for DULEARN Studio. Keep it separate from the existing Test Series payment flow.
 
 ## Plans
 - Free: ₹0, fixed DULEARN watermark.
 - Pro monthly: ₹99 (9900 paise), 30 days.
 - Pro yearly: ₹499 (49900 paise), 365 days.
+- These are one-time purchases, not auto-renewing subscriptions.
 
 ## Endpoints
 - GET /health
 - GET /subscription (Supabase access token required)
 - POST /create-order with {"plan":"monthly"} or {"plan":"yearly"} (token required)
 - POST /verify-payment with Razorpay order/payment/signature (token required)
-- POST /webhook/razorpay (Razorpay signature required)
+- POST /webhook/razorpay (Razorpay signature required; handles payment.captured and payment.refunded)
 
-## Setup
-1. Create a NEW dedicated Supabase project for DULEARN. Never reuse the Test Series project.
-2. Enable Supabase Auth.
-3. Run schema.sql in that new project's SQL editor.
-4. Deploy this folder as its own Cloudflare Worker named dulearn-billing.
-5. Configure SUPABASE_URL and SUPABASE_ANON_KEY.
-6. Add secrets: SUPABASE_SERVICE_ROLE_KEY, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
-7. Configure Razorpay TEST webhook to https://<worker-host>/webhook/razorpay for payment.captured.
-8. Test order creation, captured payment verification, webhook retries, user isolation and expiry before enabling live mode.
+## Database migration
+Run the updated schema.sql in the dedicated DULEARN Supabase project. It creates/replaces three SECURITY DEFINER functions:
+- dulearn_apply_captured_payment: validates the matching order, inserts the payment once, marks the order paid, and rebuilds the entitlement in one database transaction.
+- dulearn_mark_payment_refunded: marks the payment refunded and rebuilds the user's entitlement.
+- dulearn_rebuild_subscription: derives the current entitlement from captured, non-refunded payments.
 
-## Still required before launch
-The static Studio frontend still needs Supabase login UI, billing checkout integration and server-backed Pro feature gating. Worker URL and Supabase project credentials are not yet available, so no frontend billing is activated here.
+Per-user advisory transaction locks serialize simultaneous verify/webhook/refund events. The unique Razorpay payment ID makes repeated delivery idempotent. Do not expose service-role credentials to the browser.
 
-Configure exact CORS origins for production and preview domains, Cloudflare rate limiting, webhook event deduplication, refund/cancellation handling and recurring mandate/renewal flow before selling subscriptions. Current term logic grants 30/365 days after a captured one-time payment; it is not an auto-renewing Razorpay subscription.
+## Deployment configuration
+1. Use a NEW dedicated Supabase project for DULEARN. Never reuse the Test Series project.
+2. Enable Supabase Auth and run schema.sql.
+3. Deploy this folder as its own Cloudflare Worker named dulearn-billing.
+4. Configure SUPABASE_URL and SUPABASE_ANON_KEY as Worker variables.
+5. Set SUPABASE_SERVICE_ROLE_KEY, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET as Worker secrets.
+6. Configure the Razorpay webhook URL to /webhook/razorpay for payment.captured and payment.refunded.
+7. Configure CORS for the exact production and preview origins before testing those domains.
+8. Test with Razorpay TEST mode, including duplicate webhook delivery, verify/webhook races, refund, user isolation and expiry. Do not enable live mode until those tests pass.
 
-Never commit actual secrets. Never expose the service-role key or Razorpay secret in browser code.
+## Important limitations
+- The current worker only permits the production origin https://studio.rojgardwaar.in. Preview origins need an explicit allowlist before preview testing.
+- No live Worker deployment, Supabase migration, or Razorpay transaction is performed by this repository change.
+- Refund handling depends on Razorpay delivering payment.refunded; reconcile refund state against Razorpay before production.
+- Subscription rebuild is based on the payment records retained in this database. Do not manually delete payment history.
