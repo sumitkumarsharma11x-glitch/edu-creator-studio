@@ -26,7 +26,33 @@
   body:not(.recording) > aside:last-of-type * { min-width: 0; }
   body:not(.recording) > aside:last-of-type input, body:not(.recording) > aside:last-of-type select, body:not(.recording) > aside:last-of-type textarea { max-width: 100%; }
 }
-</style></head><body>
+</style>
+<style>
+/* Keep the normal mobile editor controls in document flow. The annotation toolbar is draggable on desktop, but its inline drag offsets must never cover mobile settings. */
+@media (max-width: 600px) {
+  body:not(.recording) #annotationToolbar {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    float: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 8px 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  body:not(.recording) #annotationToolbar > * { min-width: 0; }
+  body:not(.recording) #annotationToolbar label { flex: 0 1 auto; }
+  body:not(.recording) #annotationToolbar input[type="range"] { max-width: min(90px, 28vw); }
+  body:not(.recording) #wb,
+  body:not(.recording) #form,
+  body:not(.recording) #brand { position: relative; clear: both; }
+}
+</style>
+</head><body>
 <aside><p><b id="projName"></b> <button id="projBtn">Projects</button><br><small id="saveState"></small></p><p id="count"></p><input id="search" placeholder="Search questions"><button id="add">Add</button> <button id="dup">Duplicate</button> <button id="del">Delete</button> <button id="delSel">Delete ticked</button> <button id="delAll">Delete all</button><label id="selectAllWrap" style="display:flex;align-items:center;gap:6px;margin:10px 0"><input type="checkbox" id="selectAll" style="width:auto;margin:0"> Select all questions</label><ol id="list"></ol></aside>
 <main><div id="dulearnBrand" aria-label="DULEARN Studio"><strong>DULEARN</strong><span>STUDIO</span><small>Free Edition</small></div><select id="format" style="width: auto;"><option value="1920,1080">16:9</option><option value="1080,1920">9:16</option><option value="1080,1080">1:1</option></select> <button id="prev">Previous</button> <button id="next">Next</button> <button id="present">Present / Record</button> <button id="all">All pages</button> <button id="installApp" hidden>Install app</button> <span id="status"></span><div id="wrap"><canvas id="cv"></canvas></div><div id="annotationToolbar" aria-label="Annotation drawing tools"><b>Drawing Layer:</b> <button type="button" data-ann-tool="select" class="active">Select</button><button type="button" data-ann-tool="pen">Pen</button><button type="button" data-ann-tool="line">Line</button><button type="button" data-ann-tool="rect">Rectangle</button><button type="button" data-ann-tool="ellipse">Ellipse</button><label>Colour <input id="annColor" type="color" value="#ff2020"></label><label>Width <input id="annWidth" type="range" min="1" max="18" value="5" style="width:90px"></label><button type="button" id="annUndo">↶ Undo</button><button type="button" id="annRedo">↷ Redo</button><button type="button" id="annClear">Clear All</button><small id="annStatus">Saved per question</small></div><div id="wb"></div><h3>Import questions</h3><textarea id="bulk" rows="7" placeholder="Q1. Question
 A. ..
