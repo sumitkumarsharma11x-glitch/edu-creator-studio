@@ -52,6 +52,84 @@
   body:not(.recording) #brand { position: relative; clear: both; }
 }
 </style>
+
+<style>
+/* Mobile layout v2: force the editor's three columns into a single, non-overlapping vertical flow. */
+@media screen and (max-width: 600px) {
+  html, body {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 100%;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+  }
+  body:not(.recording) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+  }
+  body:not(.recording) > main,
+  body:not(.recording) > aside:first-of-type,
+  body:not(.recording) > aside:last-of-type {
+    position: static !important;
+    inset: auto !important;
+    order: initial;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  body:not(.recording) > main { order: 1 !important; padding: 8px !important; }
+  body:not(.recording) > aside:first-of-type { order: 2 !important; padding: 12px 10px !important; border-top: 1px solid #26364c; }
+  body:not(.recording) > aside:last-of-type { order: 3 !important; padding: 12px 10px 24px !important; border-top: 1px solid #26364c; border-left: 0 !important; }
+  body:not(.recording) > main > *,
+  body:not(.recording) #guide,
+  body:not(.recording) .stagebar,
+  body:not(.recording) #wrap,
+  body:not(.recording) #annotationToolbar,
+  body:not(.recording) #wb {
+    position: static !important;
+    inset: auto !important;
+    float: none !important;
+    clear: both !important;
+    transform: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  body:not(.recording) #guide,
+  body:not(.recording) .stagebar,
+  body:not(.recording) #wrap,
+  body:not(.recording) #annotationToolbar,
+  body:not(.recording) #wb {
+    display: block;
+    height: auto !important;
+    margin-top: 10px !important;
+    margin-bottom: 10px !important;
+  }
+  body:not(.recording) #guide ol { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; }
+  body:not(.recording) #guide li { min-width: 0 !important; white-space: normal !important; overflow-wrap: anywhere !important; }
+  body:not(.recording) #annotationToolbar { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+  body:not(.recording) #annotationToolbar > b { flex: 1 0 100% !important; }
+  body:not(.recording) #annotationToolbar button { flex: 0 1 auto; white-space: normal !important; }
+  body:not(.recording) #wrap { height: 58svh !important; min-height: 260px !important; max-height: 520px !important; }
+  body:not(.recording) #selectAllWrap { display: flex !important; }
+}
+</style>
 </head><body>
 <aside><p><b id="projName"></b> <button id="projBtn">Projects</button><br><small id="saveState"></small></p><p id="count"></p><input id="search" placeholder="Search questions"><button id="add">Add</button> <button id="dup">Duplicate</button> <button id="del">Delete</button> <button id="delSel">Delete ticked</button> <button id="delAll">Delete all</button><label id="selectAllWrap" style="display:flex;align-items:center;gap:6px;margin:10px 0"><input type="checkbox" id="selectAll" style="width:auto;margin:0"> Select all questions</label><ol id="list"></ol></aside>
 <main><div id="dulearnBrand" aria-label="DULEARN Studio"><strong>DULEARN</strong><span>STUDIO</span><small>Free Edition</small></div><select id="format" style="width: auto;"><option value="1920,1080">16:9</option><option value="1080,1920">9:16</option><option value="1080,1080">1:1</option></select> <button id="prev">Previous</button> <button id="next">Next</button> <button id="present">Present / Record</button> <button id="all">All pages</button> <button id="installApp" hidden>Install app</button> <span id="status"></span><div id="wrap"><canvas id="cv"></canvas></div><div id="annotationToolbar" aria-label="Annotation drawing tools"><b>Drawing Layer:</b> <button type="button" data-ann-tool="select" class="active">Select</button><button type="button" data-ann-tool="pen">Pen</button><button type="button" data-ann-tool="line">Line</button><button type="button" data-ann-tool="rect">Rectangle</button><button type="button" data-ann-tool="ellipse">Ellipse</button><label>Colour <input id="annColor" type="color" value="#ff2020"></label><label>Width <input id="annWidth" type="range" min="1" max="18" value="5" style="width:90px"></label><button type="button" id="annUndo">↶ Undo</button><button type="button" id="annRedo">↷ Redo</button><button type="button" id="annClear">Clear All</button><small id="annStatus">Saved per question</small></div><div id="wb"></div><h3>Import questions</h3><textarea id="bulk" rows="7" placeholder="Q1. Question
